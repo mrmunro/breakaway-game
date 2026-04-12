@@ -134,6 +134,11 @@ export function getPlayingInnerEdges(): { left: number; right: number } {
   };
 }
 
+/**
+ * Top-down 2D goal: no vertical “height” axis. The mouth is the open face toward the ice;
+ * posts bound the opening laterally; the crossbar and back net sit at **back** Y only so they
+ * never block entry through the mouth strip (see docs/rink.md — Top-down interpretation).
+ */
 export function getOppositionGoalGeometry(): {
   leftPost: AxisRect;
   rightPost: AxisRect;
@@ -156,6 +161,7 @@ export function getOppositionGoalGeometry(): {
   };
 }
 
+/** Mirror of {@link getOppositionGoalGeometry} — mouth opens toward smaller Y (up the screen). */
 export function getPlayerGoalGeometry(): {
   leftPost: AxisRect;
   rightPost: AxisRect;

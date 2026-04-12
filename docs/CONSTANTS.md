@@ -222,6 +222,8 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 | `CREASE_OFFSET_FROM_MOUTH_Y` | `74` | px — mouth to crease apex along ice axis |
 | `CREASE_RADIUS` | `54` | px — semicircle radius from goal mouth |
 
+**Top-down semantics (2D):** Mouth = overlap strip for scoring only. Posts = side colliders along full `GOAL_DEPTH`. Crossbar + back net = **back** Y only (`*_GOAL_BACK_Y`) — they must not block the mouth. See `docs/rink.md` § Goal Structure → Top-down interpretation.
+
 ## Track Layout — Phase 1
 
 ### Track 1 — Right Defender (straight)

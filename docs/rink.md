@@ -172,6 +172,18 @@ Goal centred at:     x=240
 Crease radius:        54 px    (semicircle in front of goal mouth)
 ```
 
+### Top-down interpretation (2D)
+
+The game is **strictly top-down** — there is no separate vertical “height” axis for the puck. In plan view:
+
+- **Mouth** — The **scoring line**: a thin strip (`GOAL_MOUTH_ZONE_HEIGHT`) at the open face. Overlap-only (no solid collider); puck crosses here for `GOAL_SCORED` / `LIFE_LOST`.
+- **Posts** — **Side** boundaries of the opening (full `GOAL_DEPTH` along Y between mouth and back). They deflect the puck laterally; they do not sit on the mouth line blocking the crease.
+- **Crossbar** — The **back** boundary of the frame in Y (parallel to the mouth line), at **back-of-net** Y. Colliders and yellow markings sit at `OPP_GOAL_BACK_Y` / `PLAYER_GOAL_BACK_Y` only — they must **not** block the mouth strip.
+- **Back net** — Rebound surface at the same Y as the crossbar, **inside** the frame.
+- **Interior** — The rectangle between mouth and back where the puck may settle after entry.
+
+**Arcade audit:** Crossbar and back-net bodies use **thin** height at **back** Y only. If angled shots “snag” on posts, tune `GOAL_POST_WIDTH` or (advanced) shorten post physics height toward the mouth — see `getOppositionGoalGeometry` in `rinkGeometry.ts`.
+
 ### Opposition Goal Bodies (static Arcade Physics)
 ```
 Left post:   x=182, y=56,  w=8,   h=30   (outer left face at x=178)
