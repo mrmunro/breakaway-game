@@ -39,7 +39,7 @@ Lateral-only movement across goal mouth. Tracks puck X with a lag (reaction dela
 
 | Constant | Value | Notes |
 |---|---|---|
-| `NETMINDER_Y` | `OPP_GOAL_MOUTH_Y - 11` → `45` | Fixed Y — between goal mouth and crease (tune offset with mouth Y) |
+| `NETMINDER_Y` | `(OPP_GOAL_MOUTH_Y + OPP_CREASE_Y) / 2` → `123` | Fixed Y — between mouth and crease (mid-slot) |
 | `NETMINDER_X_MIN` | `175` | Left limit — near inner face of left post (x=182) |
 | `NETMINDER_X_MAX` | `305` | Right limit — near inner face of right post (x=298) |
 | `NETMINDER_SPEED` | `220` | px/s lateral — slower than outfield; capped by X limits |
@@ -71,7 +71,7 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 
 | Constant | Value | Notes |
 |---|---|---|
-| `PENALTY_KILL_REMOVED_ROLE` | `'CENTRE'` | The centre defender (x=240, y=115) is removed |
+| `PENALTY_KILL_REMOVED_ROLE` | `'CENTRE'` | The centre defender (x=240, `FORM_CENTRE_Y`) is removed |
 | `PENALTY_KILL_FORMATION` | `'COLLAPSING_BOX'` | 4-player Collapsing Box (LF, RF, LB, RB — no centre) |
 
 ## Office Hours
@@ -177,19 +177,19 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 | `BOARD_THICKNESS` | `16` | px each side |
 | `WALL_TOP_INNER_Y` | `16` | `BOARD_THICKNESS` — inner top board |
 | `WALL_BOTTOM_INNER_Y` | `838` | `CANVAS_HEIGHT - BOARD_THICKNESS` |
-| `BEHIND_NET_DEPTH_PX` | `40` | Tunable — ice between inner end board and goal mouth (each end) |
+| `BEHIND_NET_DEPTH_PX` | `40` | Tunable — ice between inner end board and **back** of goal frame (each end) |
 | `PLAYING_WIDTH` | `448` | Inner width 16..464 |
 | `CENTRE_X` | (computed) | World horizontal centre |
-| `OPP_GOAL_MOUTH_Y` | `56` | `WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX` |
-| `OPP_GOAL_BACK_Y` | `86` | `OPP_GOAL_MOUTH_Y + GOAL_DEPTH` |
-| `OPP_CREASE_Y` | `130` | `OPP_GOAL_MOUTH_Y + CREASE_OFFSET_FROM_MOUTH_Y` |
+| `OPP_GOAL_BACK_Y` | `56` | `WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX` — toward top boards |
+| `OPP_GOAL_MOUTH_Y` | `86` | `OPP_GOAL_BACK_Y + GOAL_DEPTH` — open face toward ice |
+| `OPP_CREASE_Y` | `160` | `OPP_GOAL_MOUTH_Y + CREASE_OFFSET_FROM_MOUTH_Y` |
 | `OPP_BLUE_LINE_Y` | `213` | Opposition blue line (fixed) |
 | `CENTRE_ICE_Y` | `427` | `(OPP_BLUE_LINE_Y + PLAYER_BLUE_LINE_Y) / 2` |
 | `PLAYER_BLUE_LINE_Y` | `641` | Player blue line — visible near **bottom** of canvas in Phase 2 |
-| `PLAYER_CREASE_Y` | `724` | `PLAYER_GOAL_MOUTH_Y - CREASE_OFFSET_FROM_MOUTH_Y` |
-| `PLAYER_GOAL_BACK_Y` | `768` | `PLAYER_GOAL_MOUTH_Y - GOAL_DEPTH` |
-| `PLAYER_GOAL_MOUTH_Y` | `798` | `WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX` |
-| `PLAYER_GOAL_LINE_Y` | `838` | `WALL_BOTTOM_INNER_Y` |
+| `PLAYER_GOAL_MOUTH_Y` | `768` | `PLAYER_GOAL_BACK_Y - GOAL_DEPTH` — open face toward ice |
+| `PLAYER_GOAL_BACK_Y` | `798` | `WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX` — toward bottom boards |
+| `PLAYER_CREASE_Y` | `694` | `PLAYER_GOAL_MOUTH_Y - CREASE_OFFSET_FROM_MOUTH_Y` |
+| `PLAYER_GOAL_LINE_Y` | `768` | Same as `PLAYER_GOAL_MOUTH_Y` (scoring plane) |
 
 ## Rink Corners
 | Constant | Value | Notes |
@@ -216,7 +216,7 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 | Constant | Value | Notes |
 |---|---|---|
 | `GOAL_MOUTH_WIDTH` | `100` | px — opening between inner post faces |
-| `GOAL_DEPTH` | `30` | px — mouth to back of net |
+| `GOAL_DEPTH` | `30` | px — back of frame to mouth (open face) |
 | `GOAL_POST_WIDTH` | `8` | px |
 | `GOAL_CROSSBAR_HEIGHT` | `8` | px |
 | `CREASE_OFFSET_FROM_MOUTH_Y` | `74` | px — mouth to crease apex along ice axis |
@@ -271,7 +271,7 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 |---|---|---|
 | `TRACK4_X` | `240` | Goal centre line — the slot |
 | `TRACK4_START_Y` | `OPP_BLUE_LINE_Y` | At opposition blue line |
-| `TRACK4_END_Y` | `OPP_CREASE_Y + 15` | Just outside crease (~145 at current tunables) |
+| `TRACK4_END_Y` | `OPP_CREASE_Y + 15` | Just outside crease (~175 at current tunables) |
 
 ### Track 5 — Right Winger
 | Constant | Value | Notes |

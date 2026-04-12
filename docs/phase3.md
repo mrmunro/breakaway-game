@@ -3,7 +3,7 @@
 # Also load: ARCHITECTURE.md, phase1.md (attack AI), phase2.md (defensive AI), CONSTANTS.md, rink.md (track definitions)
 
 ## Overview
-- Full rink active. Player's goal bottom (`PLAYER_GOAL_MOUTH_Y`, y=798); opposition goal top (`OPP_GOAL_MOUTH_Y`, y=56).
+- Full rink active. Player's goal bottom (`PLAYER_GOAL_MOUTH_Y`, y=768); opposition goal top (`OPP_GOAL_MOUTH_Y`, y=86).
 - Player 1 has free movement across entire rink (bottom-to-top coordinate system unchanged).
 - **Player 1 is the centre forward** in Phase 3 — Track 4 (Centre Forward) is removed. Player 1 covers the slot and neutral zone transitions.
 - **4 tracks** active: Tracks 1, 2, 3, 5. See `rink.md` — Phase 3 Track Layout for full path definitions and `activeEnemyMode` clamp values.

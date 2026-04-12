@@ -3,7 +3,7 @@
 # Also load: ARCHITECTURE.md (coordinate system, FSM), controls.md, CONSTANTS.md, rink.md (track definitions)
 
 ## Overview
-- Single-end ice. Offensive zone only. Opposition goal at the top of screen (`OPP_GOAL_MOUTH_Y`, y=56).
+- Single-end ice. Offensive zone only. Opposition goal at the top of screen (`OPP_GOAL_MOUTH_Y`, y=86).
 - Player 1 attacks from below, playing bottom-to-top (coordinate system unchanged).
 - **Blue line at y=641 — near the bottom of the canvas.** Player 1 enters Phase 2 by crossing this line upward. It is the last landmark before the offensive zone.
 - Player's own goal is off-screen below — **no goal to defend, no lives at risk** in Phase 2.
@@ -80,8 +80,8 @@ These same formations are used in Phase 3 when `activeEnemyMode = DEFEND`.
 
 **Shared geometry reference:**
 ```
-Goal mouth:    OPP_GOAL_MOUTH_Y (56),  centred x=240,  mouth width 100px (x=190–290)
-Crease edge:   OPP_CREASE_Y (130)
+Goal mouth:    OPP_GOAL_MOUTH_Y (86),  centred x=240,  mouth width 100px (x=190–290)
+Crease edge:   OPP_CREASE_Y (160)
 Back line Y:   FORM_BACK_Y (OPP_BLUE_LINE_Y − 32 → 181)
 Blue line:     y=213
 Left post out: x=182  →  left front/back start at x=155  (just outside post)
@@ -272,7 +272,7 @@ When opposition checks Player 1:
 
 **Power Play puck rules:**
 - Either Player 1 or Player 2 (via track teammate flipper) can collect to trigger power play
-- **Penalty Kill:** the **centre defender** (position x=240, `FORM_CENTRE_Y`) is removed from the ice. Remaining 4 defenders switch to **Collapsing Box without a centre** (4-player variant: LF, RF, LB, RB only).
+- **Penalty Kill:** the **centre defender** (position x=240, `FORM_CENTRE_Y` ≈ 175) is removed from the ice. Remaining 4 defenders switch to **Collapsing Box without a centre** (4-player variant: LF, RF, LB, RB only).
 - Scoring with the power play puck: ×2 multiplier, ends the power play
   - Removed centre defender returns; opposition resets to the current wave's formation
 - Power play ends ONLY when a goal is scored — it ends the attack wave

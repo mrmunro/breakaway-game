@@ -20,7 +20,7 @@
 - Phase transitions swap background layers and enemy groups only. No scene restart (`scene.restart`) ever occurs during gameplay.
 - The Breakaway cinematic covers a background swap — Player 1's coordinates and momentum are preserved throughout.
 - Coordinate directions: Y increases downward (standard Phaser/canvas). "Moving toward goal" = negative Y velocity.
-- Goal Y positions are FIXED across all phases — derive from `BEHIND_NET_DEPTH_PX` in `constants.ts` (opposition mouth y=56, player mouth y=798 at current tunables).
+- Goal Y positions are FIXED across all phases — derive from `BEHIND_NET_DEPTH_PX` + `GOAL_DEPTH` in `constants.ts` (opposition mouth y=86, player mouth y=768 at current tunables; backs sit toward end boards).
 - Blue line Y positions are FIXED: opposition blue line y=213, player blue line y=641.
 - Phase 2 blue line (y=641) is near the **bottom** of the canvas — Player 1 enters from below it. Do not move it to the top for Phase 2.
 

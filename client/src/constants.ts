@@ -68,8 +68,8 @@ export const WALL_TOP_INNER_Y = BOARD_THICKNESS;
 export const WALL_BOTTOM_INNER_Y = CANVAS_HEIGHT - BOARD_THICKNESS;
 
 /**
- * Playable ice between end boards and goal mouth (each end), px.
- * Tunable — drives `OPP_GOAL_MOUTH_Y` / `PLAYER_GOAL_MOUTH_Y` (see docs/rink.md).
+ * Playable ice between inner end boards and **back** of the goal frame (each end), px.
+ * Tunable — `OPP_GOAL_BACK_Y` / `PLAYER_GOAL_BACK_Y` sit against this strip; mouth is **toward** centre ice.
  */
 export const BEHIND_NET_DEPTH_PX = 40;
 
@@ -78,19 +78,21 @@ export const OPP_BLUE_LINE_Y = 213;
 export const PLAYER_BLUE_LINE_Y = 641;
 export const CENTRE_ICE_Y = (OPP_BLUE_LINE_Y + PLAYER_BLUE_LINE_Y) / 2;
 
-/** Net depth (mouth to back); used with goal mouth Y ladder. */
+/** Net depth along Y from back (boards) to mouth (open face toward ice). */
 export const GOAL_DEPTH = 30;
 /** Distance from goal mouth Y to crease apex Y (along ice axis). */
 export const CREASE_OFFSET_FROM_MOUTH_Y = 74;
 
-export const OPP_GOAL_MOUTH_Y = WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX;
-export const PLAYER_GOAL_MOUTH_Y = WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX;
-export const OPP_GOAL_BACK_Y = OPP_GOAL_MOUTH_Y + GOAL_DEPTH;
-export const PLAYER_GOAL_BACK_Y = PLAYER_GOAL_MOUTH_Y - GOAL_DEPTH;
+/** Top goal: back of frame toward boards (small Y); mouth toward main ice (+Y). */
+export const OPP_GOAL_BACK_Y = WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX;
+export const OPP_GOAL_MOUTH_Y = OPP_GOAL_BACK_Y + GOAL_DEPTH;
+/** Bottom goal: back toward boards (large Y); mouth toward main ice (−Y). */
+export const PLAYER_GOAL_BACK_Y = WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX;
+export const PLAYER_GOAL_MOUTH_Y = PLAYER_GOAL_BACK_Y - GOAL_DEPTH;
 export const OPP_CREASE_Y = OPP_GOAL_MOUTH_Y + CREASE_OFFSET_FROM_MOUTH_Y;
 export const PLAYER_CREASE_Y = PLAYER_GOAL_MOUTH_Y - CREASE_OFFSET_FROM_MOUTH_Y;
-/** Inner face of bottom board — goal line / boards at player end. */
-export const PLAYER_GOAL_LINE_Y = WALL_BOTTOM_INNER_Y;
+/** Scoring plane at player end — same as mouth Y (top-down). */
+export const PLAYER_GOAL_LINE_Y = PLAYER_GOAL_MOUTH_Y;
 
 export const CAMERA_ABOVE_CENTRE_PX = 50;
 export const CAMERA_DEFENSIVE_VIEW_TOP_Y = CENTRE_ICE_Y + CAMERA_ABOVE_CENTRE_PX;
@@ -112,8 +114,8 @@ export const PLAYER_OFFSCREEN_POINTER_SIZE_PX = 12;
 export const PLAYER_OFFSCREEN_POINTER_COLOR = 0x4488ff;
 export const PLAYER_OFFSCREEN_POINTER_MARGIN_PX = 8;
 
-/** Fixed Y — between goal mouth and crease (see NETMINDER tuning in docs/CONSTANTS.md). */
-export const NETMINDER_Y = OPP_GOAL_MOUTH_Y - 11;
+/** Fixed Y — between opposition mouth and crease (see NETMINDER tuning in docs/CONSTANTS.md). */
+export const NETMINDER_Y = (OPP_GOAL_MOUTH_Y + OPP_CREASE_Y) / 2;
 export const NETMINDER_X_MIN = 175 + RINK_OFFSET_X;
 export const NETMINDER_X_MAX = 305 + RINK_OFFSET_X;
 export const NETMINDER_SPEED = 220;

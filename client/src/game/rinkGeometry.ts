@@ -146,7 +146,7 @@ export function getOppositionGoalGeometry(): {
   backNet: AxisRect;
   mouthZone: AxisRect;
 } {
-  const postCy = OPP_GOAL_MOUTH_Y + GOAL_DEPTH / 2;
+  const postCy = (OPP_GOAL_BACK_Y + OPP_GOAL_MOUTH_Y) / 2;
   return {
     leftPost: { cx: POST_LEFT_CX, cy: postCy, w: GOAL_POST_WIDTH, h: GOAL_DEPTH },
     rightPost: { cx: POST_RIGHT_CX, cy: postCy, w: GOAL_POST_WIDTH, h: GOAL_DEPTH },
@@ -161,7 +161,7 @@ export function getOppositionGoalGeometry(): {
   };
 }
 
-/** Mirror of {@link getOppositionGoalGeometry} — mouth opens toward smaller Y (up the screen). */
+/** Mirror of {@link getOppositionGoalGeometry} — mouth opens toward smaller Y (toward centre ice). */
 export function getPlayerGoalGeometry(): {
   leftPost: AxisRect;
   rightPost: AxisRect;
