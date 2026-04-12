@@ -10,7 +10,7 @@
 - Corner collision uses multiple small circular static bodies per quarter-arc (radius 8 px), evenly spaced — see `CORNER_PEGS_PER_QUARTER` in `constants.ts`. Never attempt diagonal/angled rectangular static bodies — Arcade Physics ignores rotation on collision.
 
 ## Canvas & Scaling
-- Logical canvas: 480×854 px (9:16). NEVER change these values.
+- Logical canvas **height** is 854 px (9:16 vertical). **Width** is `CANVAS_WIDTH` in `constants.ts`: ice layout stays `RINK_WIDTH` (480) wide, centred; horizontal padding matches defensive `CAMERA_ZOOM` so the full rink width stays visible (+ `RINK_X_MARGIN_FRAC`).
 - Scale mode: `Phaser.Scale.FIT` with `autoCenter: Phaser.Scale.CENTER_BOTH`. This handles all devices.
 - All game coordinates are logical pixels. Never use screen pixels or `window.innerWidth/Height` in game logic.
 

@@ -3,6 +3,7 @@ import { Client, Room } from 'colyseus.js';
 import { SERVER_URL } from '../config';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import {
+  CENTRE_X,
   GOAL_MOUTH_WIDTH,
   PLAYER_DRAG,
   PLAYER_MAX_VELOCITY,
@@ -53,12 +54,12 @@ export class TitleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x1a1a2e);
 
     this.roomCodeText = this.add
-      .bitmapText(240, 80, 'arcade', 'ROOM: …', 20)
+      .bitmapText(CENTRE_X, 80, 'arcade', 'ROOM: …', 20)
       .setOrigin(0.5)
       .setTint(0xffffff);
 
     this.p2StatusText = this.add
-      .bitmapText(240, 120, 'arcade', 'Waiting for Player 2…', 14)
+      .bitmapText(CENTRE_X, 120, 'arcade', 'Waiting for Player 2…', 14)
       .setOrigin(0.5)
       .setTint(0xaaaaaa);
 

@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from './shootPuck';
-import { MIN_SHOOT_SPEED, PUCK_SHOOT_SPEED_MAX } from '../constants';
+import { CENTRE_X, MIN_SHOOT_SPEED, PUCK_SHOOT_SPEED_MAX } from '../constants';
 
 describe('computePuckShotVelocity', () => {
   it('when stationary, aims toward goal at given shot speed', () => {
     const r = computePuckShotVelocity({
       playerVx: 0,
       playerVy: 0,
-      playerCx: 240,
+      playerCx: CENTRE_X,
       playerCy: 750,
-      goalX: 240,
+      goalX: CENTRE_X,
       goalY: 26,
       duringBreakaway: false,
       shotSpeedPx: 500,
@@ -28,7 +28,7 @@ describe('computePuckShotVelocity', () => {
       playerVy: vy,
       playerCx: 200,
       playerCy: 400,
-      goalX: 240,
+      goalX: CENTRE_X,
       goalY: 26,
       duringBreakaway: false,
       shotSpeedPx: PUCK_SHOOT_SPEED_MAX,
@@ -43,9 +43,9 @@ describe('computePuckShotVelocity', () => {
     const r = computePuckShotVelocity({
       playerVx: 10,
       playerVy: 0,
-      playerCx: 240,
+      playerCx: CENTRE_X,
       playerCy: 400,
-      goalX: 240,
+      goalX: CENTRE_X,
       goalY: 26,
       duringBreakaway: true,
       shotSpeedPx: PUCK_SHOOT_SPEED_MAX,
@@ -57,9 +57,9 @@ describe('computePuckShotVelocity', () => {
     const r = computePuckShotVelocity({
       playerVx: MIN_SHOOT_SPEED,
       playerVy: 0,
-      playerCx: 240,
+      playerCx: CENTRE_X,
       playerCy: 400,
-      goalX: 240,
+      goalX: CENTRE_X,
       goalY: 26,
       duringBreakaway: true,
       shotSpeedPx: 420,

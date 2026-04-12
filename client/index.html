@@ -15,7 +15,7 @@
         overflow: hidden;
       }
       /* Phaser ScaleManager (FIT + CENTER_BOTH) sizes and centers the canvas — do not flex-center here or layout fights scaling. */
-      /* ~70% of viewport width; Phaser Scale.FIT scales the 480×854 game inside this box. */
+      /* ~70% of viewport width; Phaser Scale.FIT scales the logical game (CANVAS_WIDTH×854) inside this box. */
       #game-container {
         position: relative;
         width: 70vw;
