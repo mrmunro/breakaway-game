@@ -77,6 +77,10 @@ export const CENTRE_X = CANVAS_WIDTH / 2;
 export const CAMERA_DEFENSIVE_VIEW_CENTER_Y =
   (CAMERA_DEFENSIVE_VIEW_TOP_Y + CANVAS_HEIGHT) / 2;
 export const CAMERA_FOLLOW_SMOOTH = 10;
+/** Off-screen player pointer (world-space triangle at view edge). */
+export const PLAYER_OFFSCREEN_POINTER_SIZE_PX = 12;
+export const PLAYER_OFFSCREEN_POINTER_COLOR = 0x4488ff;
+export const PLAYER_OFFSCREEN_POINTER_MARGIN_PX = 8;
 
 export const NETMINDER_Y = 45;
 export const NETMINDER_X_MIN = 175 + RINK_OFFSET_X;
