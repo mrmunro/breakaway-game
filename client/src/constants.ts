@@ -174,13 +174,13 @@ export const CORNER_OBSTACLE_RADIUS = 8;
 /**
  * Peg centres sit on CORNER_RADIUS minus this value (negative = peg arc **outside** inner ice arc).
  */
-export const CORNER_PEG_RADIAL_INSET_PX = -9;
+export const CORNER_PEG_RADIAL_INSET_PX = -11;
 /** Radius from arc centre to each peg centre (CORNER_RADIUS − CORNER_PEG_RADIAL_INSET_PX). */
 export const CORNER_PEG_ARC_RADIUS = CORNER_RADIUS - CORNER_PEG_RADIAL_INSET_PX;
 
 /**
  * Minimum pegs per quarter so consecutive peg chords ≤ 2× CORNER_OBSTACLE_RADIUS (touching chain).
- * Eliminates gaps that snag the square player body between circular pegs.
+ * Eliminates gaps that snag bodies sliding between circular pegs.
  */
 function computeCornerPegsPerQuarter(): number {
   const span = Math.PI / 2;
@@ -352,6 +352,8 @@ export const SCORE_WAVE_CLEAR_BONUS_P2 = 750;
 
 export const PLAYER1_SPRITE_SIZE = 28;
 export const PLAYER1_BODY_SIZE = 24;
+/** Arcade circle body radius — matches puck style; diameter = PLAYER1_BODY_SIZE. */
+export const PLAYER1_BODY_RADIUS = PLAYER1_BODY_SIZE / 2;
 export const OPP_SPRITE_SIZE = 24;
 export const OPP_BODY_SIZE = 20;
 export const PUCK_SPRITE_DIAMETER = 14;

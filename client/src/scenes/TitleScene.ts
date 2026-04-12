@@ -5,6 +5,7 @@ import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuc
 import {
   CENTRE_X,
   GOAL_MOUTH_WIDTH,
+  PLAYER1_BODY_RADIUS,
   PLAYER_DRAG,
   PLAYER_MAX_VELOCITY,
   PLAYER_BOUNCE,
@@ -69,6 +70,7 @@ export class TitleScene extends Phaser.Scene {
     pBody.setDrag(PLAYER_DRAG);
     pBody.setMaxVelocity(PLAYER_MAX_VELOCITY);
     pBody.setBounce(PLAYER_BOUNCE, PLAYER_BOUNCE);
+    pBody.setCircle(PLAYER1_BODY_RADIUS);
 
     this.puck = this.physics.add.sprite(TITLE_START_NET_X, TITLE_PUCK_SPAWN_Y, 'puck');
     const pkBody = this.puck.body as Phaser.Physics.Arcade.Body;

@@ -17,7 +17,7 @@ import {
   PLAYER_BOUNCE,
   PLAYER_DRAG,
   PLAYER_MAX_VELOCITY,
-  PLAYER1_BODY_SIZE,
+  PLAYER1_BODY_RADIUS,
   PUCK_BOUNCE,
   PUCK_CARRY_FACING_EPSILON,
   PUCK_CARRY_OFFSET_PX,
@@ -68,7 +68,7 @@ export class GameScene extends Phaser.Scene {
     pBody.setDrag(PLAYER_DRAG);
     pBody.setMaxVelocity(PLAYER_MAX_VELOCITY);
     pBody.setBounce(PLAYER_BOUNCE, PLAYER_BOUNCE);
-    pBody.setSize(PLAYER1_BODY_SIZE, PLAYER1_BODY_SIZE);
+    pBody.setCircle(PLAYER1_BODY_RADIUS);
 
     const puckY = PHASE_1_P1_SPAWN_Y - 20;
     this.puck = this.physics.add.sprite(PHASE_1_P1_SPAWN_X, puckY, 'puck');

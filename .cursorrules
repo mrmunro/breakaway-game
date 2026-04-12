@@ -7,6 +7,7 @@
 - Object pooling via `Phaser.Physics.Arcade.Group` — this is the correct Arcade Physics API. Do not use Matter.js body management patterns.
 - When returning a puck to the pool, call `puck.body.setEnable(false)` explicitly — do not rely on group auto-sleep.
 - Puck physics body MUST use `body.setCircle(6)` — circular body is required for correct corner deflection. A rectangular puck body will tunnel through or incorrectly deflect off corner obstacles.
+- Player 1 physics body MUST use `body.setCircle(PLAYER1_BODY_RADIUS)` — circular body for consistent corner/board sliding (not a rectangular AABB).
 - Corner collision uses multiple small circular static bodies per quarter-arc (radius 8 px); peg count is derived so adjacent pegs touch — see `CORNER_PEGS_PER_QUARTER` / `CORNER_PEG_ARC_RADIUS` in `constants.ts`. Never attempt diagonal/angled rectangular static bodies — Arcade Physics ignores rotation on collision.
 
 ## Canvas & Scaling
