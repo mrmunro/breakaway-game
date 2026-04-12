@@ -9,8 +9,8 @@ import {
   CORNER_BL_Y,
   CORNER_BR_X,
   CORNER_BR_Y,
+  CORNER_PEG_ARC_RADIUS,
   CORNER_PEGS_PER_QUARTER,
-  CORNER_RADIUS,
   CORNER_TL_X,
   CORNER_TL_Y,
   CORNER_TR_X,
@@ -78,8 +78,8 @@ export function getCornerObstaclePositions(): Vec2[] {
     for (let k = 0; k < n; k++) {
       const angle = startAngle + (k / denom) * span;
       out.push({
-        x: centre.x + CORNER_RADIUS * Math.cos(angle),
-        y: centre.y + CORNER_RADIUS * Math.sin(angle),
+        x: centre.x + CORNER_PEG_ARC_RADIUS * Math.cos(angle),
+        y: centre.y + CORNER_PEG_ARC_RADIUS * Math.sin(angle),
       });
     }
   }

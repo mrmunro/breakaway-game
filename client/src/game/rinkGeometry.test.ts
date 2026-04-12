@@ -16,8 +16,9 @@ import {
   CORNER_BL_Y,
   CORNER_BR_X,
   CORNER_BR_Y,
+  CORNER_OBSTACLE_RADIUS,
+  CORNER_PEG_ARC_RADIUS,
   CORNER_PEGS_PER_QUARTER,
-  CORNER_RADIUS,
   CORNER_TL_X,
   CORNER_TL_Y,
   CORNER_TR_X,
@@ -150,7 +151,7 @@ describe('rinkGeometry', () => {
       ]);
     });
 
-    it('corner obstacle positions lie on arc (4 × CORNER_PEGS_PER_QUARTER)', () => {
+    it('corner obstacle positions lie on peg arc (4 × CORNER_PEGS_PER_QUARTER)', () => {
       const positions = getCornerObstaclePositions();
       expect(positions).toHaveLength(4 * CORNER_PEGS_PER_QUARTER);
       const eps = 0.5;
@@ -159,7 +160,21 @@ describe('rinkGeometry', () => {
         for (let s = 0; s < CORNER_PEGS_PER_QUARTER; s++) {
           const p = positions[c * CORNER_PEGS_PER_QUARTER + s];
           const d = Math.hypot(p.x - centre.x, p.y - centre.y);
-          expect(Math.abs(d - CORNER_RADIUS)).toBeLessThan(eps);
+          expect(Math.abs(d - CORNER_PEG_ARC_RADIUS)).toBeLessThan(eps);
+        }
+      }
+    });
+
+    it('adjacent peg chords allow touching circles (no gap between peg radii)', () => {
+      const positions = getCornerObstaclePositions();
+      const maxChord = 2 * CORNER_OBSTACLE_RADIUS;
+      for (let c = 0; c < 4; c++) {
+        const base = c * CORNER_PEGS_PER_QUARTER;
+        for (let s = 0; s < CORNER_PEGS_PER_QUARTER - 1; s++) {
+          const a = positions[base + s]!;
+          const b = positions[base + s + 1]!;
+          const chord = Math.hypot(b.x - a.x, b.y - a.y);
+          expect(chord).toBeLessThanOrEqual(maxChord + 0.01);
         }
       }
     });
