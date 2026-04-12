@@ -3,6 +3,10 @@ import type { Room } from 'colyseus.js';
 import { createRink, type RinkHandles } from '../game/createRink';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import {
+  CAMERA_FOLLOW_SMOOTH,
+  CAMERA_ZOOM,
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
   CENTRE_X,
   OPP_GOAL_MOUTH_Y,
   PHASE_1_P1_SPAWN_X,
@@ -37,6 +41,8 @@ export class GameScene extends Phaser.Scene {
   private readonly puckCarryFacing = new Phaser.Math.Vector2(0, -1);
   private shootCharge01 = 0;
   private prevShootKeyHeld = false;
+  /** Invisible anchor for main camera follow (midpoint of player + puck). */
+  private camFollowTarget!: Phaser.GameObjects.Rectangle;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -76,6 +82,23 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.puck, () => this.tryPickupPuck(), undefined, this);
 
+    const puckSpawnY = PHASE_1_P1_SPAWN_Y - 20;
+    this.camFollowTarget = this.add.rectangle(
+      PHASE_1_P1_SPAWN_X,
+      (PHASE_1_P1_SPAWN_Y + puckSpawnY) / 2,
+      1,
+      1,
+      0x000000,
+      0,
+    );
+    this.camFollowTarget.setVisible(false);
+
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    cam.setZoom(CAMERA_ZOOM);
+    cam.roundPixels = true;
+    cam.startFollow(this.camFollowTarget, true, 0, 0);
+
     registerP1Keyboard(this);
     attachScaleDebugOverlay(this);
   }
@@ -94,6 +117,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    this.updateCameraFollow(delta);
+
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const v = inputState.p1.moveVector;
     body.setAcceleration(v.x * THRUST, v.y * THRUST);
@@ -133,6 +158,17 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.prevShootKeyHeld = shootHeld;
+  }
+
+  /** Smooth follow toward puck/player midpoint; world stays 480×854, camera scrolls (C1). */
+  private updateCameraFollow(delta: number): void {
+    const targetX = (this.player.x + this.puck.x) / 2;
+    const targetY = (this.player.y + this.puck.y) / 2;
+    const k = 1 - Math.exp(-(CAMERA_FOLLOW_SMOOTH * delta) / 1000);
+    this.camFollowTarget.setPosition(
+      Phaser.Math.Linear(this.camFollowTarget.x, targetX, k),
+      Phaser.Math.Linear(this.camFollowTarget.y, targetY, k),
+    );
   }
 
   private updateCarryFacing(): void {
