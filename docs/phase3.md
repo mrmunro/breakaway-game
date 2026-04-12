@@ -3,7 +3,7 @@
 # Also load: ARCHITECTURE.md, phase1.md (attack AI), phase2.md (defensive AI), CONSTANTS.md, rink.md (track definitions)
 
 ## Overview
-- Full rink active. Player's goal bottom (y=828); opposition goal top (y=26).
+- Full rink active. Player's goal bottom (`PLAYER_GOAL_MOUTH_Y`, y=798); opposition goal top (`OPP_GOAL_MOUTH_Y`, y=56).
 - Player 1 has free movement across entire rink (bottom-to-top coordinate system unchanged).
 - **Player 1 is the centre forward** in Phase 3 — Track 4 (Centre Forward) is removed. Player 1 covers the slot and neutral zone transitions.
 - **4 tracks** active: Tracks 1, 2, 3, 5. See `rink.md` — Phase 3 Track Layout for full path definitions and `activeEnemyMode` clamp values.
@@ -21,7 +21,7 @@
 | Track 3 | Left Winger / Office Hours | (128, 220) → (240, 12) | Unchanged from Phase 2 |
 | Track 5 | Right Winger (full rink) | (352, 641) → (330, 12) | Extended to start at player blue line |
 
-**Player 1 role:** covers the centre lane (x≈190–290) across all zones — the slot in attack (y=100–213), neutral zone transitions, and defensive positioning in front of the player's crease.
+**Player 1 role:** covers the centre lane (x≈190–290) across all zones — the slot in attack (y≈`OPP_CREASE_Y`–213), neutral zone transitions, and defensive positioning in front of the player's crease.
 
 **Zone clear puck recipient (Phase 3):** Track 4 does not exist in Phase 3. When opposition clears the puck from the offensive zone during `DEFEND` mode, **Track 2** advances to intercept in the neutral zone (its Phase 3 max position at t=1.0, ≈215, 320). Track 2's Phase 3 extension was specifically designed to cover this role.
 

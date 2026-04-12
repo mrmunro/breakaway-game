@@ -3,7 +3,7 @@
 # Also load: ARCHITECTURE.md (coordinate system, FSM), controls.md, CONSTANTS.md, rink.md (track definitions)
 
 ## Overview
-- Single-end ice. Offensive zone only. Opposition goal at the top of screen (y=26).
+- Single-end ice. Offensive zone only. Opposition goal at the top of screen (`OPP_GOAL_MOUTH_Y`, y=56).
 - Player 1 attacks from below, playing bottom-to-top (coordinate system unchanged).
 - **Blue line at y=641 — near the bottom of the canvas.** Player 1 enters Phase 2 by crossing this line upward. It is the last landmark before the offensive zone.
 - Player's own goal is off-screen below — **no goal to defend, no lives at risk** in Phase 2.
@@ -18,7 +18,7 @@ Three tracks cover the offensive zone. All start just below the opposition blue 
 | Track | Role | End position | Notes |
 |---|---|---|---|
 | Track 3 | Left Winger | (240, 12) — behind goal, centre | **Office Hours track** — triggers when t≥0.98 |
-| Track 4 | Centre Forward | (240, 115) — in front of crease | Straight down the slot; highest-percentage shooting position |
+| Track 4 | Centre Forward | (240, `OPP_CREASE_Y + 15`) — in front of crease | Straight down the slot; highest-percentage shooting position |
 | Track 5 | Right Winger | (330, 12) — right corner behind goal | Slight leftward curve; stays in corner for passing lanes |
 
 **P2 key bindings in Phase 2:** key 1 = Track 3 (left winger), key 2 = Track 4 (centre), key 3 = Track 5 (right winger). ←/→ arrows cycle between them.
@@ -80,9 +80,9 @@ These same formations are used in Phase 3 when `activeEnemyMode = DEFEND`.
 
 **Shared geometry reference:**
 ```
-Goal mouth:    y=26,  centred x=240,  mouth width 100px (x=190–290)
-Crease edge:   y=100
-⅔ to blue:     y=151  (26 + ⅔×(213−26))
+Goal mouth:    OPP_GOAL_MOUTH_Y (56),  centred x=240,  mouth width 100px (x=190–290)
+Crease edge:   OPP_CREASE_Y (130)
+Back line Y:   FORM_BACK_Y (OPP_BLUE_LINE_Y − 32 → 181)
 Blue line:     y=213
 Left post out: x=182  →  left front/back start at x=155  (just outside post)
 Right post out:x=298  →  right front/back start at x=325 (just outside post)
@@ -97,24 +97,24 @@ Right post out:x=298  →  right front/back start at x=325 (just outside post)
 **Starting positions:**
 | Player | Role | Start position |
 |---|---|---|
-| Left Front | Wide defender | (155, 100) — outside left post, crease line |
-| Right Front | Wide defender | (325, 100) — outside right post, crease line |
-| Centre | Point blocker | (240, 115) — centre ice, just ahead of crease |
-| Left Back | Corner defender | (155, 151) — outside left post, ⅔ to blue line |
-| Right Back | Corner defender | (325, 151) — outside right post, ⅔ to blue line |
+| Left Front | Wide defender | (155, `OPP_CREASE_Y`) — outside left post, crease line |
+| Right Front | Wide defender | (325, `OPP_CREASE_Y`) — outside right post, crease line |
+| Centre | Point blocker | (240, `FORM_CENTRE_Y`) — centre ice, just ahead of crease |
+| Left Back | Corner defender | (155, `FORM_BACK_Y`) — outside left post, below blue line |
+| Right Back | Corner defender | (325, `FORM_BACK_Y`) — outside right post, below blue line |
 
 **Box structure:**
 ```
-y=100: [LF x=155] ............... [RF x=325]     ← crease line
-y=115:        [Centre x=240]
-y=151: [LB x=155] ............... [RB x=325]     ← ⅔ to blue line
+y=OPP_CREASE_Y: [LF x=155] ............... [RF x=325]     ← crease line
+y=FORM_CENTRE_Y:        [Centre x=240]
+y=FORM_BACK_Y: [LB x=155] ............... [RB x=325]     ← back line
 ```
 
 **Collapse behaviour:** as puck advances toward goal (lower y), all four box players converge inward and upward toward the goal posts. Centre tracks puck Y on the x=240 axis.
 
 ```typescript
 const COLLAPSE_START_Y = OPP_BLUE_LINE_Y;  // y=213 — box is open
-const COLLAPSE_END_Y   = OPP_GOAL_MOUTH_Y; // y=26  — box fully closed
+const COLLAPSE_END_Y   = OPP_GOAL_MOUTH_Y; // opposition goal mouth — box fully closed
 
 // Collapse amount: 0 = open (puck at blue line), 1 = closed (puck at goal)
 const collapseT = Phaser.Math.Clamp(
@@ -124,14 +124,14 @@ const collapseT = Phaser.Math.Clamp(
 
 // Each player lerps from start to collapsed target
 const positions = {
-  leftFront:  lerpVec2({ x: 155, y: 100 }, { x: 182, y:  80 }, collapseT),
-  rightFront: lerpVec2({ x: 325, y: 100 }, { x: 298, y:  80 }, collapseT),
-  leftBack:   lerpVec2({ x: 155, y: 151 }, { x: 182, y: 100 }, collapseT),
-  rightBack:  lerpVec2({ x: 325, y: 151 }, { x: 298, y: 100 }, collapseT),
+  leftFront:  lerpVec2({ x: 155, y: OPP_CREASE_Y }, { x: 182, y: OPP_GOAL_MOUTH_Y + 54 }, collapseT),
+  rightFront: lerpVec2({ x: 325, y: OPP_CREASE_Y }, { x: 298, y: OPP_GOAL_MOUTH_Y + 54 }, collapseT),
+  leftBack:   lerpVec2({ x: 155, y: FORM_BACK_Y }, { x: 182, y: OPP_CREASE_Y }, collapseT),
+  rightBack:  lerpVec2({ x: 325, y: FORM_BACK_Y }, { x: 298, y: OPP_CREASE_Y }, collapseT),
 };
 
 // Centre tracks puck Y, clamped between crease front and back line Y
-const centreY = Phaser.Math.Clamp(puck.y + 20, 115, positions.leftBack.y - 5);
+const centreY = Phaser.Math.Clamp(puck.y + 20, FORM_CENTRE_Y, positions.leftBack.y - 5);
 positions.centre = { x: 240, y: centreY };
 ```
 
@@ -144,43 +144,43 @@ Fully collapsed target positions converge onto the goal posts (x=182/298) at the
 **Starting positions:**
 | Player | Role | Start position |
 |---|---|---|
-| Left Front | Front line | (155, 100) |
-| Centre Front | Front line | (240, 100) |
-| Right Front | Front line | (325, 100) |
-| Left Back | Back line | (155, 156) |
-| Right Back | Back line | (325, 156) |
+| Left Front | Front line | (155, `OPP_CREASE_Y`) |
+| Centre Front | Front line | (240, `OPP_CREASE_Y`) |
+| Right Front | Front line | (325, `OPP_CREASE_Y`) |
+| Left Back | Back line | (155, `FORM_BACK_Y`) |
+| Right Back | Back line | (325, `FORM_BACK_Y`) |
 
 **Line structure:**
 ```
-y=100: [LF x=155] [CF x=240] [RF x=325]    ← front line (3 players)
-y=156: [LB x=155] ........  [RB x=325]     ← back line (2 players)
+y=OPP_CREASE_Y: [LF x=155] [CF x=240] [RF x=325]    ← front line (3 players)
+y=FORM_BACK_Y: [LB x=155] ........  [RB x=325]     ← back line (2 players)
 ```
 
 **Movement rules:**
 
 *Front line (3 players — move together as a unit):*
 - Moves forward/backward (Y axis only) tracking puck Y.
-- `frontLineY` is clamped: `min = OPP_CREASE_Y (100)` — cannot advance past crease; `max = backLineY - 5` — cannot overlap back line.
+- `frontLineY` is clamped: `min = OPP_CREASE_Y` — cannot advance past crease; `max = backLineY - 5` — cannot overlap back line.
 - All three players maintain their starting X offsets (155, 240, 325) while sharing the same Y.
 
 *Back line (2 players — move together as a unit):*
 - Moves forward/backward (Y) AND laterally (X) tracking puck.
-- `backLineY` clamped: `min = 100` (cannot advance past front line start); `max = OPP_BLUE_LINE_Y (213)`.
+- `backLineY` clamped: `min = OPP_CREASE_Y` (cannot advance past front line start); `max = OPP_BLUE_LINE_Y (213)`.
 - `backLineCentreX` tracks puck X with a lag, clamped: `min = 130; max = 350` — keeps both players within the zone.
 - Left back: `x = backLineCentreX - 85`; right back: `x = backLineCentreX + 85`. Both clamped to boards.
 
-**Non-overlap constraint:** Back line cannot advance beyond where the front line started (y=100). Front line cannot retreat behind the back line's current Y. This creates a pincer that compresses when the puck is deep, expands when it retreats.
+**Non-overlap constraint:** Back line cannot advance beyond where the front line started (`OPP_CREASE_Y`). Front line cannot retreat behind the back line's current Y. This creates a pincer that compresses when the puck is deep, expands when it retreats.
 
 ```typescript
 // Back line movement (updated each frame)
-const backLineTargetY = Phaser.Math.Clamp(puck.y + BACK_LINE_Y_OFFSET, 100, 213);
+const backLineTargetY = Phaser.Math.Clamp(puck.y + BACK_LINE_Y_OFFSET, OPP_CREASE_Y, OPP_BLUE_LINE_Y);
 backLineY = Phaser.Math.Linear(backLineY, backLineTargetY, 0.04); // smooth follow
 
 const backLineCentreTarget = Phaser.Math.Clamp(puck.x, 130, 350);
 backLineCentreX = Phaser.Math.Linear(backLineCentreX, backLineCentreTarget, 0.03);
 
 // Front line movement — cannot go below back line
-const frontLineTargetY = Phaser.Math.Clamp(puck.y + FRONT_LINE_Y_OFFSET, 100, backLineY - 5);
+const frontLineTargetY = Phaser.Math.Clamp(puck.y + FRONT_LINE_Y_OFFSET, OPP_CREASE_Y, backLineY - 5);
 frontLineY = Phaser.Math.Linear(frontLineY, frontLineTargetY, 0.05);
 ```
 
@@ -194,11 +194,11 @@ frontLineY = Phaser.Math.Linear(frontLineY, frontLineTargetY, 0.05);
 
 | Player | Zone centre | Zone radius | Coverage area |
 |---|---|---|---|
-| Left Front | (155, 100) | 80 px | Left crease + left corner |
-| Right Front | (325, 100) | 80 px | Right crease + right corner |
-| Centre | (240, 115) | 65 px | Slot / crease mouth |
-| Left Back | (155, 151) | 100 px | Left channel + corner behind goal line |
-| Right Back | (325, 151) | 100 px | Right channel + corner behind goal line |
+| Left Front | (155, `OPP_CREASE_Y`) | 80 px | Left crease + left corner |
+| Right Front | (325, `OPP_CREASE_Y`) | 80 px | Right crease + right corner |
+| Centre | (240, `FORM_CENTRE_Y`) | 65 px | Slot / crease mouth |
+| Left Back | (155, `FORM_BACK_Y`) | 100 px | Left channel + corner behind goal line |
+| Right Back | (325, `FORM_BACK_Y`) | 100 px | Right channel + corner behind goal line |
 
 Adjacent zones overlap: distance between Left Front (155) and Centre (240) = 85px; combined radii (80+65 = 145px) — overlap of ~60px. No gaps in coverage between players.
 
@@ -249,7 +249,7 @@ function enforceOfficeExclusion(sprite: Phaser.GameObjects.Sprite): void {
 }
 ```
 
-**Why the office is naturally safe:** The left/right back defenders are at (155/325, 151). Distance to office (240, 12) is ~158px — outside their 100px zone radius. Without active movement toward the puck pulling them centrally, they cannot reach the office naturally. The `enforceOfficeExclusion` function is a safety net for cases where pressing pulls a back defender through the central channel.
+**Why the office is naturally safe:** The left/right back defenders are at (155/325, `FORM_BACK_Y`). Distance to office (240, 12) is ~158px — outside their 100px zone radius. Without active movement toward the puck pulling them centrally, they cannot reach the office naturally. The `enforceOfficeExclusion` function is a safety net for cases where pressing pulls a back defender through the central channel.
 
 **Zone overlap enables coordinated coverage:** when the puck moves through the overlap region between two defenders' zones, both track it — creating a pincer effect without explicit formation logic.
 
@@ -272,7 +272,7 @@ When opposition checks Player 1:
 
 **Power Play puck rules:**
 - Either Player 1 or Player 2 (via track teammate flipper) can collect to trigger power play
-- **Penalty Kill:** the **centre defender** (position x=240, y=115) is removed from the ice. Remaining 4 defenders switch to **Collapsing Box without a centre** (4-player variant: LF, RF, LB, RB only).
+- **Penalty Kill:** the **centre defender** (position x=240, `FORM_CENTRE_Y`) is removed from the ice. Remaining 4 defenders switch to **Collapsing Box without a centre** (4-player variant: LF, RF, LB, RB only).
 - Scoring with the power play puck: ×2 multiplier, ends the power play
   - Removed centre defender returns; opposition resets to the current wave's formation
 - Power play ends ONLY when a goal is scored — it ends the attack wave
@@ -315,7 +315,7 @@ The multiplier carries over from wave to wave within Phase 2. Stack ricochets an
 All multipliers reset at the Phase 2 → Phase 3 transition.
 
 ## Goalpost & Board Collision Scoring (Phase 2)
-Identical rules to Phase 1 — see `phase1.md`. Applied to the opposition goal at the top (y=26).
+Identical rules to Phase 1 — see `phase1.md`. Applied to the opposition goal at the top (`OPP_GOAL_MOUTH_Y`).
 
 Key Phase 2 specifics:
 - Player 1 can be knocked into the opposition goalposts by opposition checks. Result: 1 s stun, no self-score.

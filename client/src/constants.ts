@@ -61,7 +61,37 @@ export const PHASE_2_WAVES = 5;
 
 /** Logical world height (9:16). */
 export const CANVAS_HEIGHT = 854;
-export const CENTRE_ICE_Y = 427;
+export const BOARD_THICKNESS = 16;
+/** Inner face of top straight board — playing area starts here. */
+export const WALL_TOP_INNER_Y = BOARD_THICKNESS;
+/** Inner face of bottom straight board. */
+export const WALL_BOTTOM_INNER_Y = CANVAS_HEIGHT - BOARD_THICKNESS;
+
+/**
+ * Playable ice between end boards and goal mouth (each end), px.
+ * Tunable — drives `OPP_GOAL_MOUTH_Y` / `PLAYER_GOAL_MOUTH_Y` (see docs/rink.md).
+ */
+export const BEHIND_NET_DEPTH_PX = 40;
+
+/** Fixed blue lines — neutral zone split (unchanged from legacy layout). */
+export const OPP_BLUE_LINE_Y = 213;
+export const PLAYER_BLUE_LINE_Y = 641;
+export const CENTRE_ICE_Y = (OPP_BLUE_LINE_Y + PLAYER_BLUE_LINE_Y) / 2;
+
+/** Net depth (mouth to back); used with goal mouth Y ladder. */
+export const GOAL_DEPTH = 30;
+/** Distance from goal mouth Y to crease apex Y (along ice axis). */
+export const CREASE_OFFSET_FROM_MOUTH_Y = 74;
+
+export const OPP_GOAL_MOUTH_Y = WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX;
+export const PLAYER_GOAL_MOUTH_Y = WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX;
+export const OPP_GOAL_BACK_Y = OPP_GOAL_MOUTH_Y + GOAL_DEPTH;
+export const PLAYER_GOAL_BACK_Y = PLAYER_GOAL_MOUTH_Y - GOAL_DEPTH;
+export const OPP_CREASE_Y = OPP_GOAL_MOUTH_Y + CREASE_OFFSET_FROM_MOUTH_Y;
+export const PLAYER_CREASE_Y = PLAYER_GOAL_MOUTH_Y - CREASE_OFFSET_FROM_MOUTH_Y;
+/** Inner face of bottom board — goal line / boards at player end. */
+export const PLAYER_GOAL_LINE_Y = WALL_BOTTOM_INNER_Y;
+
 export const CAMERA_ABOVE_CENTRE_PX = 50;
 export const CAMERA_DEFENSIVE_VIEW_TOP_Y = CENTRE_ICE_Y + CAMERA_ABOVE_CENTRE_PX;
 export const CAMERA_DEFENSIVE_VIEW_HEIGHT = CANVAS_HEIGHT - CAMERA_DEFENSIVE_VIEW_TOP_Y;
@@ -82,18 +112,19 @@ export const PLAYER_OFFSCREEN_POINTER_SIZE_PX = 12;
 export const PLAYER_OFFSCREEN_POINTER_COLOR = 0x4488ff;
 export const PLAYER_OFFSCREEN_POINTER_MARGIN_PX = 8;
 
-export const NETMINDER_Y = 45;
+/** Fixed Y — between goal mouth and crease (see NETMINDER tuning in docs/CONSTANTS.md). */
+export const NETMINDER_Y = OPP_GOAL_MOUTH_Y - 11;
 export const NETMINDER_X_MIN = 175 + RINK_OFFSET_X;
 export const NETMINDER_X_MAX = 305 + RINK_OFFSET_X;
 export const NETMINDER_SPEED = 220;
 export const NETMINDER_REACTION_LERP = 0.06;
 
 export const SCORE_DISPLAY_PHASE1_X = CENTRE_X;
-export const SCORE_DISPLAY_PHASE1_Y = 228;
+export const SCORE_DISPLAY_PHASE1_Y = OPP_BLUE_LINE_Y + 15;
 export const SCORE_DISPLAY_PHASE2_X = CENTRE_X;
-export const SCORE_DISPLAY_PHASE2_Y = 626;
+export const SCORE_DISPLAY_PHASE2_Y = PLAYER_BLUE_LINE_Y - 15;
 export const SCORE_DISPLAY_PHASE3_X = CENTRE_X;
-export const SCORE_DISPLAY_PHASE3_Y = 412;
+export const SCORE_DISPLAY_PHASE3_Y = CENTRE_ICE_Y - 15;
 export const SCORE_DISPLAY_FONT_SIZE = 32;
 export const SCORE_DISPLAY_PULSE_SCALE = 1.4;
 export const SCORE_DISPLAY_PULSE_DURATION = 80;
@@ -113,7 +144,7 @@ export const TITLE_RETURN_NET_X = CENTRE_X - 140;
 export const TITLE_RETURN_NET_Y = 780;
 export const TITLE_PUCK_SPAWN_Y = 750;
 export const TITLE_P1_SPAWN_X = CENTRE_X;
-export const TITLE_P1_SPAWN_Y = 427;
+export const TITLE_P1_SPAWN_Y = CENTRE_ICE_Y;
 
 export const END_RETURN_NET_X = CENTRE_X - 60;
 export const END_RETURN_NET_Y = 750;
@@ -146,20 +177,9 @@ export const PARTICLE_THROTTLE_LOW = 6;
 
 /** Temporary: show logical vs displayed canvas metrics (scale debug overlay). Set false to hide. */
 export const DEBUG_SCALE_OVERLAY = true;
-export const BOARD_THICKNESS = 16;
 export const PLAYING_WIDTH = 448;
-export const OPP_GOAL_MOUTH_Y = 26;
-export const OPP_GOAL_BACK_Y = 56;
-export const OPP_CREASE_Y = 100;
-export const OPP_BLUE_LINE_Y = 213;
-export const PLAYER_BLUE_LINE_Y = 641;
-export const PLAYER_CREASE_Y = 754;
-export const PLAYER_GOAL_BACK_Y = 798;
-export const PLAYER_GOAL_MOUTH_Y = 828;
-export const PLAYER_GOAL_LINE_Y = 838;
 
 export const GOAL_MOUTH_WIDTH = 100;
-export const GOAL_DEPTH = 30;
 export const GOAL_POST_WIDTH = 8;
 export const GOAL_CROSSBAR_HEIGHT = 8;
 /** Mouth overlap strip height (docs/rink.md). */
@@ -196,10 +216,7 @@ export const WALL_TOP_START_X = 116 + RINK_OFFSET_X;
 export const WALL_TOP_END_X = 364 + RINK_OFFSET_X;
 export const WALL_BOTTOM_START_X = 116 + RINK_OFFSET_X;
 export const WALL_BOTTOM_END_X = 364 + RINK_OFFSET_X;
-/** Inner face Y of top / bottom straight boards. */
-export const WALL_TOP_INNER_Y = 16;
-export const WALL_BOTTOM_INNER_Y = 838;
-/** Straight inner left/right wall Y extents. */
+/** Straight inner left/right wall Y extents (`WALL_TOP_INNER_Y` / `WALL_BOTTOM_INNER_Y` at file top). */
 export const WALL_SIDE_START_Y = 116;
 export const WALL_SIDE_END_Y = 738;
 /** Inner face X of left / right straight boards. */
@@ -228,20 +245,20 @@ export const TRACK_AI_LERP = 0.05;
 
 export const TRACK3_START_X = 128 + RINK_OFFSET_X;
 export const TRACK3_START_Y = 220;
-export const TRACK3_CURVE_START_Y = 26;
+export const TRACK3_CURVE_START_Y = OPP_GOAL_MOUTH_Y;
 export const TRACK3_CP_X = 182 + RINK_OFFSET_X;
-export const TRACK3_CP_Y = 26;
+export const TRACK3_CP_Y = OPP_GOAL_MOUTH_Y;
 export const TRACK3_END_X = CENTRE_X;
 export const TRACK3_END_Y = 12;
 export const TRACK3_OFFICE_HOURS_T = 0.98;
 
 export const TRACK4_X = CENTRE_X;
-export const TRACK4_START_Y = 213;
-export const TRACK4_END_Y = 115;
+export const TRACK4_START_Y = OPP_BLUE_LINE_Y;
+export const TRACK4_END_Y = OPP_CREASE_Y + 15;
 
 export const TRACK5_BASE_X = 352 + RINK_OFFSET_X;
 export const TRACK5_START_Y = 220;
-export const TRACK5_CURVE_START_Y = 50;
+export const TRACK5_CURVE_START_Y = OPP_GOAL_MOUTH_Y + 24;
 export const TRACK5_CP_X = 352 + RINK_OFFSET_X;
 export const TRACK5_CP_Y = 12;
 export const TRACK5_END_X = 330 + RINK_OFFSET_X;
@@ -271,19 +288,19 @@ export const T5_MAX_DEFEND = 1.0;
 
 export const FORM_LEFT_X = 155 + RINK_OFFSET_X;
 export const FORM_RIGHT_X = 325 + RINK_OFFSET_X;
-export const FORM_FRONT_Y = 100;
-export const FORM_CENTRE_Y = 115;
-export const FORM_BACK_Y = 151;
+export const FORM_FRONT_Y = OPP_CREASE_Y;
+export const FORM_CENTRE_Y = OPP_CREASE_Y + 15;
+export const FORM_BACK_Y = OPP_BLUE_LINE_Y - 32;
 export const PRESS_RADIUS = 80;
 
-export const BOX_COLLAPSE_TARGET_LF = { x: POST_LEFT_CX, y: 80 } as const;
-export const BOX_COLLAPSE_TARGET_RF = { x: POST_RIGHT_CX, y: 80 } as const;
-export const BOX_COLLAPSE_TARGET_LB = { x: POST_LEFT_CX, y: 100 } as const;
-export const BOX_COLLAPSE_TARGET_RB = { x: POST_RIGHT_CX, y: 100 } as const;
+export const BOX_COLLAPSE_TARGET_LF = { x: POST_LEFT_CX, y: OPP_GOAL_MOUTH_Y + 54 } as const;
+export const BOX_COLLAPSE_TARGET_RF = { x: POST_RIGHT_CX, y: OPP_GOAL_MOUTH_Y + 54 } as const;
+export const BOX_COLLAPSE_TARGET_LB = { x: POST_LEFT_CX, y: OPP_CREASE_Y } as const;
+export const BOX_COLLAPSE_TARGET_RB = { x: POST_RIGHT_CX, y: OPP_CREASE_Y } as const;
 export const BOX_CENTRE_Y_OFFSET = 20;
 
-export const LINES_FRONT_MIN_Y = 100;
-export const LINES_BACK_MIN_Y = 100;
+export const LINES_FRONT_MIN_Y = OPP_CREASE_Y;
+export const LINES_BACK_MIN_Y = OPP_CREASE_Y;
 export const LINES_BACK_MAX_Y = 213;
 export const LINES_BACK_CENTRE_MIN_X = 130 + RINK_OFFSET_X;
 export const LINES_BACK_CENTRE_MAX_X = 350 + RINK_OFFSET_X;

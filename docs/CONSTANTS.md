@@ -39,7 +39,7 @@ Lateral-only movement across goal mouth. Tracks puck X with a lag (reaction dela
 
 | Constant | Value | Notes |
 |---|---|---|
-| `NETMINDER_Y` | `45` | Fixed Y — between goal mouth (y=26) and crease edge (y=100) |
+| `NETMINDER_Y` | `OPP_GOAL_MOUTH_Y - 11` → `45` | Fixed Y — between goal mouth and crease (tune offset with mouth Y) |
 | `NETMINDER_X_MIN` | `175` | Left limit — near inner face of left post (x=182) |
 | `NETMINDER_X_MAX` | `305` | Right limit — near inner face of right post (x=298) |
 | `NETMINDER_SPEED` | `220` | px/s lateral — slower than outfield; capped by X limits |
@@ -92,11 +92,11 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 | Constant | Value | Notes |
 |---|---|---|
 | `SCORE_DISPLAY_PHASE1_X` | `240` | Centred |
-| `SCORE_DISPLAY_PHASE1_Y` | `228` | Just below opposition blue line (y=213) — inside defensive zone |
+| `SCORE_DISPLAY_PHASE1_Y` | `OPP_BLUE_LINE_Y + 15` | Just below opposition blue line — inside defensive zone |
 | `SCORE_DISPLAY_PHASE2_X` | `240` | Centred |
-| `SCORE_DISPLAY_PHASE2_Y` | `626` | Just above player blue line (y=641) |
+| `SCORE_DISPLAY_PHASE2_Y` | `PLAYER_BLUE_LINE_Y - 15` | Just above player blue line |
 | `SCORE_DISPLAY_PHASE3_X` | `240` | Centred |
-| `SCORE_DISPLAY_PHASE3_Y` | `412` | Just above centre line (y=427) |
+| `SCORE_DISPLAY_PHASE3_Y` | `CENTRE_ICE_Y - 15` | Just above centre line |
 | `SCORE_DISPLAY_FONT_SIZE` | `32` | BitmapText size |
 | `SCORE_DISPLAY_PULSE_SCALE` | `1.4` | Scale on each score event pulse |
 | `SCORE_DISPLAY_PULSE_DURATION` | `80` | ms — pulse in/out |
@@ -172,21 +172,24 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 ## Rink Dimensions
 | Constant | Value | Notes |
 |---|---|---|
-| `CANVAS_WIDTH` | `480` | Logical pixels — fixed |
+| `CANVAS_WIDTH` | (computed) | Ice width `RINK_WIDTH` + horizontal padding — see `constants.ts` |
 | `CANVAS_HEIGHT` | `854` | Logical pixels — 9:16 |
 | `BOARD_THICKNESS` | `16` | px each side |
-| `PLAYING_WIDTH` | `448` | `CANVAS_WIDTH - BOARD_THICKNESS * 2` |
-| `CENTRE_X` | `240` | Goals and crease centred here |
-| `OPP_GOAL_MOUTH_Y` | `26` | Y of opposition goal open face |
-| `OPP_GOAL_BACK_Y` | `56` | Y of back of opposition net |
-| `OPP_CREASE_Y` | `100` | Y of opposition crease edge |
-| `OPP_BLUE_LINE_Y` | `213` | Opposition blue line |
-| `CENTRE_ICE_Y` | `427` | Red line |
+| `WALL_TOP_INNER_Y` | `16` | `BOARD_THICKNESS` — inner top board |
+| `WALL_BOTTOM_INNER_Y` | `838` | `CANVAS_HEIGHT - BOARD_THICKNESS` |
+| `BEHIND_NET_DEPTH_PX` | `40` | Tunable — ice between inner end board and goal mouth (each end) |
+| `PLAYING_WIDTH` | `448` | Inner width 16..464 |
+| `CENTRE_X` | (computed) | World horizontal centre |
+| `OPP_GOAL_MOUTH_Y` | `56` | `WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX` |
+| `OPP_GOAL_BACK_Y` | `86` | `OPP_GOAL_MOUTH_Y + GOAL_DEPTH` |
+| `OPP_CREASE_Y` | `130` | `OPP_GOAL_MOUTH_Y + CREASE_OFFSET_FROM_MOUTH_Y` |
+| `OPP_BLUE_LINE_Y` | `213` | Opposition blue line (fixed) |
+| `CENTRE_ICE_Y` | `427` | `(OPP_BLUE_LINE_Y + PLAYER_BLUE_LINE_Y) / 2` |
 | `PLAYER_BLUE_LINE_Y` | `641` | Player blue line — visible near **bottom** of canvas in Phase 2 |
-| `PLAYER_CREASE_Y` | `754` | Y of player crease edge |
-| `PLAYER_GOAL_BACK_Y` | `798` | Y of back of player net |
-| `PLAYER_GOAL_MOUTH_Y` | `828` | Y of player goal open face |
-| `PLAYER_GOAL_LINE_Y` | `838` | Player goal line |
+| `PLAYER_CREASE_Y` | `724` | `PLAYER_GOAL_MOUTH_Y - CREASE_OFFSET_FROM_MOUTH_Y` |
+| `PLAYER_GOAL_BACK_Y` | `768` | `PLAYER_GOAL_MOUTH_Y - GOAL_DEPTH` |
+| `PLAYER_GOAL_MOUTH_Y` | `798` | `WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX` |
+| `PLAYER_GOAL_LINE_Y` | `838` | `WALL_BOTTOM_INNER_Y` |
 
 ## Rink Corners
 | Constant | Value | Notes |
@@ -216,6 +219,7 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 | `GOAL_DEPTH` | `30` | px — mouth to back of net |
 | `GOAL_POST_WIDTH` | `8` | px |
 | `GOAL_CROSSBAR_HEIGHT` | `8` | px |
+| `CREASE_OFFSET_FROM_MOUTH_Y` | `74` | px — mouth to crease apex along ice axis |
 | `CREASE_RADIUS` | `54` | px — semicircle radius from goal mouth |
 
 ## Track Layout — Phase 1
@@ -253,26 +257,26 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 |---|---|---|
 | `TRACK3_START_X` | `128` | Same left-channel position as Phase 1 Track 2 |
 | `TRACK3_START_Y` | `220` | Just below opposition blue line (y=213) |
-| `TRACK3_CURVE_START_Y` | `26` | Where straight section ends — at goal mouth level |
+| `TRACK3_CURVE_START_Y` | `OPP_GOAL_MOUTH_Y` | Where straight section ends — at goal mouth level |
 | `TRACK3_CP_X` | `182` | Bezier control point X — left goalpost outer face (pulls curve around post) |
-| `TRACK3_CP_Y` | `26` | Bezier control point Y — at goal line level |
+| `TRACK3_CP_Y` | `OPP_GOAL_MOUTH_Y` | Bezier control point Y — at goal mouth |
 | `TRACK3_END_X` | `240` | Behind goal, centred — **Office Hours position** |
-| `TRACK3_END_Y` | `12` | Behind goal, between top board inner (y=16) and goal mouth (y=26) |
+| `TRACK3_END_Y` | `12` | Behind goal, between top board inner (y=16) and goal mouth |
 | `TRACK3_OFFICE_HOURS_T` | `0.98` | t threshold at which Office Hours triggers |
 
 ### Track 4 — Centre Forward
 | Constant | Value | Notes |
 |---|---|---|
 | `TRACK4_X` | `240` | Goal centre line — the slot |
-| `TRACK4_START_Y` | `213` | At opposition blue line |
-| `TRACK4_END_Y` | `115` | Just outside crease (crease edge y=100) |
+| `TRACK4_START_Y` | `OPP_BLUE_LINE_Y` | At opposition blue line |
+| `TRACK4_END_Y` | `OPP_CREASE_Y + 15` | Just outside crease (~145 at current tunables) |
 
 ### Track 5 — Right Winger
 | Constant | Value | Notes |
 |---|---|---|
 | `TRACK5_BASE_X` | `352` | Same right-channel position as Phase 1 Track 1 |
 | `TRACK5_START_Y` | `220` | Just below opposition blue line |
-| `TRACK5_CURVE_START_Y` | `50` | Where straight section ends — right corner approaching goal |
+| `TRACK5_CURVE_START_Y` | `OPP_GOAL_MOUTH_Y + 24` | Where straight section ends — right corner approaching goal |
 | `TRACK5_CP_X` | `352` | Bezier control point X — keeps curve hugging right side |
 | `TRACK5_CP_Y` | `12` | Bezier control point Y |
 | `TRACK5_END_X` | `330` | Slight leftward drift — right corner behind goal |
@@ -326,25 +330,25 @@ Phase 3 uses Tracks 1, 2, 3, 5. **Track 4 is removed — Player 1 is the centre 
 |---|---|---|
 | `FORM_LEFT_X` | `155` | Left front/back defender X — just outside left goalpost (x=182) |
 | `FORM_RIGHT_X` | `325` | Right front/back defender X — just outside right goalpost (x=298) |
-| `FORM_FRONT_Y` | `100` | Front pair Y — at crease edge |
-| `FORM_CENTRE_Y` | `115` | Fifth player Y — just ahead of crease |
-| `FORM_BACK_Y` | `151` | Back pair Y — ⅔ from goal line to blue line (26 + ⅔×187) |
+| `FORM_FRONT_Y` | `OPP_CREASE_Y` | Front pair Y — at crease edge |
+| `FORM_CENTRE_Y` | `OPP_CREASE_Y + 15` | Fifth player Y — just ahead of crease |
+| `FORM_BACK_Y` | `OPP_BLUE_LINE_Y - 32` | Back pair Y — inside zone below blue line |
 | `PRESS_RADIUS` | `80` | px — distance at which a defender breaks to press puck carrier |
 
 ### Formation 1 — Collapsing Box
 | Constant | Value | Notes |
 |---|---|---|
-| `BOX_COLLAPSE_TARGET_LF` | `{x:182, y:80}` | Left front collapsed position (onto left post) |
-| `BOX_COLLAPSE_TARGET_RF` | `{x:298, y:80}` | Right front collapsed position (onto right post) |
-| `BOX_COLLAPSE_TARGET_LB` | `{x:182, y:100}` | Left back collapsed position (crease line) |
-| `BOX_COLLAPSE_TARGET_RB` | `{x:298, y:100}` | Right back collapsed position (crease line) |
+| `BOX_COLLAPSE_TARGET_LF` | `{x:182, y:OPP_GOAL_MOUTH_Y+54}` | Left front collapsed position (onto left post) |
+| `BOX_COLLAPSE_TARGET_RF` | `{x:298, y:OPP_GOAL_MOUTH_Y+54}` | Right front collapsed position (onto right post) |
+| `BOX_COLLAPSE_TARGET_LB` | `{x:182, y:OPP_CREASE_Y}` | Left back collapsed position (crease line) |
+| `BOX_COLLAPSE_TARGET_RB` | `{x:298, y:OPP_CREASE_Y}` | Right back collapsed position (crease line) |
 | `BOX_CENTRE_Y_OFFSET` | `20` | px ahead of puck; clamped between crease and back line Y |
 
 ### Formation 2 — 2 Lines
 | Constant | Value | Notes |
 |---|---|---|
-| `LINES_FRONT_MIN_Y` | `100` | Front line cannot advance past crease |
-| `LINES_BACK_MIN_Y` | `100` | Back line cannot advance past front line start |
+| `LINES_FRONT_MIN_Y` | `OPP_CREASE_Y` | Front line cannot advance past crease |
+| `LINES_BACK_MIN_Y` | `OPP_CREASE_Y` | Back line cannot advance past front line start |
 | `LINES_BACK_MAX_Y` | `213` | Back line cannot retreat past blue line |
 | `LINES_BACK_CENTRE_MIN_X` | `130` | Back line lateral left limit |
 | `LINES_BACK_CENTRE_MAX_X` | `350` | Back line lateral right limit |
