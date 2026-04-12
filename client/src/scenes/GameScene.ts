@@ -41,8 +41,8 @@ export class GameScene extends Phaser.Scene {
   private readonly puckCarryFacing = new Phaser.Math.Vector2(0, -1);
   private shootCharge01 = 0;
   private prevShootKeyHeld = false;
-  /** Invisible anchor for main camera follow (midpoint of player + puck). */
-  private camFollowTarget!: Phaser.GameObjects.Rectangle;
+  /** Smoothed camera focus (midpoint of player + puck); applied via centerOn each frame. */
+  private camSmoothPos!: Phaser.Math.Vector2;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -83,21 +83,18 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.puck, () => this.tryPickupPuck(), undefined, this);
 
     const puckSpawnY = PHASE_1_P1_SPAWN_Y - 20;
-    this.camFollowTarget = this.add.rectangle(
+    this.camSmoothPos = new Phaser.Math.Vector2(
       PHASE_1_P1_SPAWN_X,
       (PHASE_1_P1_SPAWN_Y + puckSpawnY) / 2,
-      1,
-      1,
-      0x000000,
-      0,
     );
-    this.camFollowTarget.setVisible(false);
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     cam.setZoom(CAMERA_ZOOM);
     cam.roundPixels = true;
-    cam.startFollow(this.camFollowTarget, true, 0, 0);
+    // Do not use startFollow(..., lerpX=0): Phaser treats 0 as "no interpolation toward target", so scroll never moves.
+    // Drive scroll explicitly via centerOn after smoothing the focus point.
+    cam.centerOn(this.camSmoothPos.x, this.camSmoothPos.y);
 
     registerP1Keyboard(this);
     attachScaleDebugOverlay(this);
@@ -117,8 +114,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    this.updateCameraFollow(delta);
-
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const v = inputState.p1.moveVector;
     body.setAcceleration(v.x * THRUST, v.y * THRUST);
@@ -158,6 +153,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.prevShootKeyHeld = shootHeld;
+
+    this.updateCameraFollow(delta);
   }
 
   /** Smooth follow toward puck/player midpoint; world stays 480×854, camera scrolls (C1). */
@@ -165,10 +162,9 @@ export class GameScene extends Phaser.Scene {
     const targetX = (this.player.x + this.puck.x) / 2;
     const targetY = (this.player.y + this.puck.y) / 2;
     const k = 1 - Math.exp(-(CAMERA_FOLLOW_SMOOTH * delta) / 1000);
-    this.camFollowTarget.setPosition(
-      Phaser.Math.Linear(this.camFollowTarget.x, targetX, k),
-      Phaser.Math.Linear(this.camFollowTarget.y, targetY, k),
-    );
+    this.camSmoothPos.x = Phaser.Math.Linear(this.camSmoothPos.x, targetX, k);
+    this.camSmoothPos.y = Phaser.Math.Linear(this.camSmoothPos.y, targetY, k);
+    this.cameras.main.centerOn(this.camSmoothPos.x, this.camSmoothPos.y);
   }
 
   private updateCarryFacing(): void {
