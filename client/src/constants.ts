@@ -173,9 +173,9 @@ export const CORNER_RADIUS = 100;
 export const CORNER_OBSTACLE_RADIUS = 8;
 /**
  * Peg centres are placed on a circle this far from each arc centre (inset from CORNER_RADIUS).
- * Small positive values overlap adjacent peg circles slightly for smoother sliding vs AABB player.
+ * Larger values pull endpoint pegs away from straight-board junctions and increase peg overlap.
  */
-export const CORNER_PEG_RADIAL_INSET_PX = 2;
+export const CORNER_PEG_RADIAL_INSET_PX = 6;
 /** Radius used when placing peg positions (inner ice boundary minus optional inset). */
 export const CORNER_PEG_ARC_RADIUS = CORNER_RADIUS - CORNER_PEG_RADIAL_INSET_PX;
 
