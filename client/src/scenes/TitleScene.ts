@@ -3,7 +3,9 @@ import { Client, Room } from 'colyseus.js';
 import { SERVER_URL } from '../config';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import {
+  CENTRE_X,
   GOAL_MOUTH_WIDTH,
+  PLAYER1_BODY_RADIUS,
   PLAYER_DRAG,
   PLAYER_MAX_VELOCITY,
   PLAYER_BOUNCE,
@@ -53,12 +55,12 @@ export class TitleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x1a1a2e);
 
     this.roomCodeText = this.add
-      .bitmapText(240, 80, 'arcade', 'ROOM: …', 20)
+      .bitmapText(CENTRE_X, 80, 'arcade', 'ROOM: …', 20)
       .setOrigin(0.5)
       .setTint(0xffffff);
 
     this.p2StatusText = this.add
-      .bitmapText(240, 120, 'arcade', 'Waiting for Player 2…', 14)
+      .bitmapText(CENTRE_X, 120, 'arcade', 'Waiting for Player 2…', 14)
       .setOrigin(0.5)
       .setTint(0xaaaaaa);
 
@@ -68,6 +70,7 @@ export class TitleScene extends Phaser.Scene {
     pBody.setDrag(PLAYER_DRAG);
     pBody.setMaxVelocity(PLAYER_MAX_VELOCITY);
     pBody.setBounce(PLAYER_BOUNCE, PLAYER_BOUNCE);
+    pBody.setCircle(PLAYER1_BODY_RADIUS);
 
     this.puck = this.physics.add.sprite(TITLE_START_NET_X, TITLE_PUCK_SPAWN_Y, 'puck');
     const pkBody = this.puck.body as Phaser.Physics.Arcade.Body;

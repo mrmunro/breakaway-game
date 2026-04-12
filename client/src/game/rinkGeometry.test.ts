@@ -7,8 +7,6 @@ import {
   getPlayerGoalGeometry,
   getPlayingInnerEdges,
   getStraightBoardRects,
-  POST_LEFT_CX,
-  POST_RIGHT_CX,
 } from './rinkGeometry';
 import {
   BOARD_THICKNESS,
@@ -18,8 +16,9 @@ import {
   CORNER_BL_Y,
   CORNER_BR_X,
   CORNER_BR_Y,
+  CORNER_OBSTACLE_RADIUS,
+  CORNER_PEG_ARC_RADIUS,
   CORNER_PEGS_PER_QUARTER,
-  CORNER_RADIUS,
   CORNER_TL_X,
   CORNER_TL_Y,
   CORNER_TR_X,
@@ -35,6 +34,9 @@ import {
   OPP_GOAL_MOUTH_Y,
   PLAYER_GOAL_BACK_Y,
   PLAYER_GOAL_MOUTH_Y,
+  POST_LEFT_CX,
+  POST_RIGHT_CX,
+  RINK_WIDTH,
   WALL_BOTTOM_INNER_Y,
   WALL_LEFT_INNER_X,
   WALL_RIGHT_INNER_X,
@@ -50,15 +52,15 @@ describe('rinkGeometry', () => {
     expect(CROSSBAR_SPAN).toBe(116);
   });
 
-  it('post anchor X matches rink.md (inner channel)', () => {
-    expect(POST_LEFT_CX).toBe(182);
-    expect(POST_RIGHT_CX).toBe(298);
+  it('post anchor X matches rink.md (inner channel), shifted with RINK_OFFSET_X', () => {
+    expect(POST_LEFT_CX).toBe(182 + (CANVAS_WIDTH - RINK_WIDTH) / 2);
+    expect(POST_RIGHT_CX).toBe(298 + (CANVAS_WIDTH - RINK_WIDTH) / 2);
   });
 
   it('playing inner edges match board thickness', () => {
     const { left, right } = getPlayingInnerEdges();
-    expect(left).toBe(BOARD_THICKNESS);
-    expect(right).toBe(CANVAS_WIDTH - BOARD_THICKNESS);
+    expect(left).toBe(WALL_LEFT_INNER_X);
+    expect(right).toBe(WALL_RIGHT_INNER_X);
     expect(right - left).toBe(448);
   });
 
@@ -66,13 +68,13 @@ describe('rinkGeometry', () => {
     it('matches rink.md body table (sizes and centres)', () => {
       const g = getOppositionGoalGeometry();
       expect(g.leftPost).toEqual({
-        cx: 182,
+        cx: POST_LEFT_CX,
         cy: OPP_GOAL_MOUTH_Y + GOAL_DEPTH / 2,
         w: GOAL_POST_WIDTH,
         h: GOAL_DEPTH,
       });
       expect(g.rightPost).toEqual({
-        cx: 298,
+        cx: POST_RIGHT_CX,
         cy: OPP_GOAL_MOUTH_Y + GOAL_DEPTH / 2,
         w: GOAL_POST_WIDTH,
         h: GOAL_DEPTH,
@@ -103,13 +105,13 @@ describe('rinkGeometry', () => {
       const g = getPlayerGoalGeometry();
       const postCy = (PLAYER_GOAL_BACK_Y + PLAYER_GOAL_MOUTH_Y) / 2;
       expect(g.leftPost).toEqual({
-        cx: 182,
+        cx: POST_LEFT_CX,
         cy: postCy,
         w: GOAL_POST_WIDTH,
         h: GOAL_DEPTH,
       });
       expect(g.rightPost).toEqual({
-        cx: 298,
+        cx: POST_RIGHT_CX,
         cy: postCy,
         w: GOAL_POST_WIDTH,
         h: GOAL_DEPTH,
@@ -149,7 +151,7 @@ describe('rinkGeometry', () => {
       ]);
     });
 
-    it('corner obstacle positions lie on arc (4 × CORNER_PEGS_PER_QUARTER)', () => {
+    it('corner obstacle positions lie on peg arc (4 × CORNER_PEGS_PER_QUARTER)', () => {
       const positions = getCornerObstaclePositions();
       expect(positions).toHaveLength(4 * CORNER_PEGS_PER_QUARTER);
       const eps = 0.5;
@@ -158,7 +160,21 @@ describe('rinkGeometry', () => {
         for (let s = 0; s < CORNER_PEGS_PER_QUARTER; s++) {
           const p = positions[c * CORNER_PEGS_PER_QUARTER + s];
           const d = Math.hypot(p.x - centre.x, p.y - centre.y);
-          expect(Math.abs(d - CORNER_RADIUS)).toBeLessThan(eps);
+          expect(Math.abs(d - CORNER_PEG_ARC_RADIUS)).toBeLessThan(eps);
+        }
+      }
+    });
+
+    it('adjacent peg chords allow touching circles (no gap between peg radii)', () => {
+      const positions = getCornerObstaclePositions();
+      const maxChord = 2 * CORNER_OBSTACLE_RADIUS;
+      for (let c = 0; c < 4; c++) {
+        const base = c * CORNER_PEGS_PER_QUARTER;
+        for (let s = 0; s < CORNER_PEGS_PER_QUARTER - 1; s++) {
+          const a = positions[base + s]!;
+          const b = positions[base + s + 1]!;
+          const chord = Math.hypot(b.x - a.x, b.y - a.y);
+          expect(chord).toBeLessThanOrEqual(maxChord + 0.01);
         }
       }
     });

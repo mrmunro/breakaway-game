@@ -3,14 +3,21 @@ import type { Room } from 'colyseus.js';
 import { createRink, type RinkHandles } from '../game/createRink';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import {
+  CAMERA_FOLLOW_SMOOTH,
+  CAMERA_ZOOM,
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
   CENTRE_X,
   OPP_GOAL_MOUTH_Y,
   PHASE_1_P1_SPAWN_X,
   PHASE_1_P1_SPAWN_Y,
+  PLAYER_OFFSCREEN_POINTER_COLOR,
+  PLAYER_OFFSCREEN_POINTER_MARGIN_PX,
+  PLAYER_OFFSCREEN_POINTER_SIZE_PX,
   PLAYER_BOUNCE,
   PLAYER_DRAG,
   PLAYER_MAX_VELOCITY,
-  PLAYER1_BODY_SIZE,
+  PLAYER1_BODY_RADIUS,
   PUCK_BOUNCE,
   PUCK_CARRY_FACING_EPSILON,
   PUCK_CARRY_OFFSET_PX,
@@ -37,6 +44,10 @@ export class GameScene extends Phaser.Scene {
   private readonly puckCarryFacing = new Phaser.Math.Vector2(0, -1);
   private shootCharge01 = 0;
   private prevShootKeyHeld = false;
+  /** Smoothed vertical camera centre; X fixed at CENTRE_X; follows puck Y. */
+  private camSmoothY = (PHASE_1_P1_SPAWN_Y + (PHASE_1_P1_SPAWN_Y - 20)) / 2;
+  /** World-space graphics: blue triangle at view edge when player is off-screen. */
+  private playerOffscreenPointer!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -57,7 +68,7 @@ export class GameScene extends Phaser.Scene {
     pBody.setDrag(PLAYER_DRAG);
     pBody.setMaxVelocity(PLAYER_MAX_VELOCITY);
     pBody.setBounce(PLAYER_BOUNCE, PLAYER_BOUNCE);
-    pBody.setSize(PLAYER1_BODY_SIZE, PLAYER1_BODY_SIZE);
+    pBody.setCircle(PLAYER1_BODY_RADIUS);
 
     const puckY = PHASE_1_P1_SPAWN_Y - 20;
     this.puck = this.physics.add.sprite(PHASE_1_P1_SPAWN_X, puckY, 'puck');
@@ -75,6 +86,15 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.puck, this.rinkHandles.goalStatics);
 
     this.physics.add.overlap(this.player, this.puck, () => this.tryPickupPuck(), undefined, this);
+
+    const cam = this.cameras.main;
+    cam.setBounds(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    cam.setZoom(CAMERA_ZOOM);
+    cam.roundPixels = true;
+    // Defensive frame: bottom of world to centre line + CAMERA_ABOVE_CENTRE_PX; scroll when play crosses up.
+    cam.centerOn(CENTRE_X, this.camSmoothY);
+
+    this.playerOffscreenPointer = this.add.graphics().setDepth(200);
 
     registerP1Keyboard(this);
     attachScaleDebugOverlay(this);
@@ -133,6 +153,112 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.prevShootKeyHeld = shootHeld;
+
+    this.updateCameraFollow(delta);
+    this.updatePlayerOffscreenPointer();
+  }
+
+  /** Vertical follow toward puck; clamp so the zoomed view stays inside the world. */
+  private updateCameraFollow(delta: number): void {
+    const cam = this.cameras.main;
+    const targetY = this.puck.y;
+    const k = 1 - Math.exp(-(CAMERA_FOLLOW_SMOOTH * delta) / 1000);
+    this.camSmoothY = Phaser.Math.Linear(this.camSmoothY, targetY, k);
+    const halfH = cam.displayHeight / 2;
+    this.camSmoothY = Phaser.Math.Clamp(this.camSmoothY, halfH, CANVAS_HEIGHT - halfH);
+    cam.centerOn(CENTRE_X, this.camSmoothY);
+  }
+
+  /**
+   * When the player is outside the camera’s world view, draw a small blue triangle on the
+   * inner side of the view edge, pointing toward the player (world-space; scrolls with camera).
+   */
+  private updatePlayerOffscreenPointer(): void {
+    const cam = this.cameras.main;
+    const pBody = this.player.body as Phaser.Physics.Arcade.Body;
+    const px = pBody.center.x;
+    const py = pBody.center.y;
+
+    const wvLeft = cam.midPoint.x - cam.displayWidth / 2;
+    const wvTop = cam.midPoint.y - cam.displayHeight / 2;
+    const wvRight = wvLeft + cam.displayWidth;
+    const wvBottom = wvTop + cam.displayHeight;
+
+    const pad = PLAYER_OFFSCREEN_POINTER_MARGIN_PX;
+    const inside =
+      px >= wvLeft + pad &&
+      px <= wvRight - pad &&
+      py >= wvTop + pad &&
+      py <= wvBottom - pad;
+
+    const g = this.playerOffscreenPointer;
+    if (inside) {
+      g.clear();
+      return;
+    }
+
+    const cx = cam.midPoint.x;
+    const cy = cam.midPoint.y;
+    const dx = px - cx;
+    const dy = py - cy;
+    const len = Math.hypot(dx, dy);
+    if (len < 1) {
+      g.clear();
+      return;
+    }
+    const ux = dx / len;
+    const uy = dy / len;
+
+    const tExit = GameScene.rayExitWorldView(cx, cy, ux, uy, wvLeft, wvTop, wvRight, wvBottom);
+    if (!Number.isFinite(tExit) || tExit <= 0) {
+      g.clear();
+      return;
+    }
+
+    const ex = cx + ux * tExit;
+    const ey = cy + uy * tExit;
+    const tipDist = PLAYER_OFFSCREEN_POINTER_SIZE_PX;
+    const baseHalf = tipDist * 0.55;
+    const perpX = -uy;
+    const perpY = ux;
+
+    const tipX = ex - ux * tipDist;
+    const tipY = ey - uy * tipDist;
+    const b1x = ex + perpX * baseHalf;
+    const b1y = ey + perpY * baseHalf;
+    const b2x = ex - perpX * baseHalf;
+    const b2y = ey - perpY * baseHalf;
+
+    g.clear();
+    g.fillStyle(PLAYER_OFFSCREEN_POINTER_COLOR, 1);
+    g.fillTriangle(tipX, tipY, b1x, b1y, b2x, b2y);
+  }
+
+  /** Smallest t > 0 where (cx,cy) + t*(ux,uy) hits the axis-aligned rect boundary. */
+  private static rayExitWorldView(
+    cx: number,
+    cy: number,
+    ux: number,
+    uy: number,
+    left: number,
+    top: number,
+    right: number,
+    bottom: number,
+  ): number {
+    let tMin = Infinity;
+    if (ux !== 0) {
+      const tR = (right - cx) / ux;
+      if (tR > 0) tMin = Math.min(tMin, tR);
+      const tL = (left - cx) / ux;
+      if (tL > 0) tMin = Math.min(tMin, tL);
+    }
+    if (uy !== 0) {
+      const tB = (bottom - cy) / uy;
+      if (tB > 0) tMin = Math.min(tMin, tB);
+      const tT = (top - cy) / uy;
+      if (tT > 0) tMin = Math.min(tMin, tT);
+    }
+    return tMin;
   }
 
   private updateCarryFacing(): void {

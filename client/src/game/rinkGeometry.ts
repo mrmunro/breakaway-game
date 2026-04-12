@@ -4,14 +4,13 @@
  */
 import {
   BOARD_THICKNESS,
-  CANVAS_WIDTH,
   CENTRE_X,
   CORNER_BL_X,
   CORNER_BL_Y,
   CORNER_BR_X,
   CORNER_BR_Y,
+  CORNER_PEG_ARC_RADIUS,
   CORNER_PEGS_PER_QUARTER,
-  CORNER_RADIUS,
   CORNER_TL_X,
   CORNER_TL_Y,
   CORNER_TR_X,
@@ -26,6 +25,9 @@ import {
   OPP_GOAL_MOUTH_Y,
   PLAYER_GOAL_BACK_Y,
   PLAYER_GOAL_MOUTH_Y,
+  POST_LEFT_CX,
+  POST_RIGHT_CX,
+  RINK_OFFSET_X,
   WALL_BOTTOM_END_X,
   WALL_BOTTOM_INNER_Y,
   WALL_BOTTOM_START_X,
@@ -76,8 +78,8 @@ export function getCornerObstaclePositions(): Vec2[] {
     for (let k = 0; k < n; k++) {
       const angle = startAngle + (k / denom) * span;
       out.push({
-        x: centre.x + CORNER_RADIUS * Math.cos(angle),
-        y: centre.y + CORNER_RADIUS * Math.sin(angle),
+        x: centre.x + CORNER_PEG_ARC_RADIUS * Math.cos(angle),
+        y: centre.y + CORNER_PEG_ARC_RADIUS * Math.sin(angle),
       });
     }
   }
@@ -107,7 +109,7 @@ export function getStraightBoardRects(): [AxisRect, AxisRect, AxisRect, AxisRect
     h: t,
   };
   const left: AxisRect = {
-    cx: WALL_LEFT_INNER_X / 2,
+    cx: RINK_OFFSET_X + t / 2,
     cy: (WALL_SIDE_START_Y + WALL_SIDE_END_Y) / 2,
     w: t,
     h: sideH,
@@ -122,16 +124,13 @@ export function getStraightBoardRects(): [AxisRect, AxisRect, AxisRect, AxisRect
   return [top, bottom, left, right];
 }
 
-export const POST_LEFT_CX = 182;
-export const POST_RIGHT_CX = 298;
-
 /** Crossbar spans outer post faces: 100 + 8 + 8 (rink.md). */
 export const CROSSBAR_SPAN = GOAL_MOUTH_WIDTH + 2 * GOAL_POST_WIDTH;
 
 export function getPlayingInnerEdges(): { left: number; right: number } {
   return {
-    left: BOARD_THICKNESS,
-    right: CANVAS_WIDTH - BOARD_THICKNESS,
+    left: WALL_LEFT_INNER_X,
+    right: WALL_RIGHT_INNER_X,
   };
 }
 
