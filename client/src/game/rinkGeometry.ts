@@ -6,6 +6,16 @@ import {
   BOARD_THICKNESS,
   CANVAS_WIDTH,
   CENTRE_X,
+  CORNER_BL_X,
+  CORNER_BL_Y,
+  CORNER_BR_X,
+  CORNER_BR_Y,
+  CORNER_PEGS_PER_QUARTER,
+  CORNER_RADIUS,
+  CORNER_TL_X,
+  CORNER_TL_Y,
+  CORNER_TR_X,
+  CORNER_TR_Y,
   GOAL_BACK_NET_HEIGHT,
   GOAL_CROSSBAR_HEIGHT,
   GOAL_DEPTH,
@@ -16,10 +26,101 @@ import {
   OPP_GOAL_MOUTH_Y,
   PLAYER_GOAL_BACK_Y,
   PLAYER_GOAL_MOUTH_Y,
+  WALL_BOTTOM_END_X,
+  WALL_BOTTOM_INNER_Y,
+  WALL_BOTTOM_START_X,
+  WALL_LEFT_INNER_X,
+  WALL_RIGHT_INNER_X,
+  WALL_SIDE_END_Y,
+  WALL_SIDE_START_Y,
+  WALL_TOP_END_X,
+  WALL_TOP_INNER_Y,
+  WALL_TOP_START_X,
 } from '../constants';
 
 /** Centre-positioned rectangle in logical pixels. */
 export type AxisRect = { cx: number; cy: number; w: number; h: number };
+
+export type Vec2 = { x: number; y: number };
+
+/** Arc centres: top-left, top-right, bottom-left, bottom-right (docs/rink.md). */
+export const CORNER_ARC_CENTRES: readonly [Vec2, Vec2, Vec2, Vec2] = [
+  { x: CORNER_TL_X, y: CORNER_TL_Y },
+  { x: CORNER_TR_X, y: CORNER_TR_Y },
+  { x: CORNER_BL_X, y: CORNER_BL_Y },
+  { x: CORNER_BR_X, y: CORNER_BR_Y },
+];
+
+/**
+ * Starting angles (radians) for each corner's quarter-arc, matching rink.md snippet.
+ * Order matches CORNER_ARC_CENTRES.
+ */
+export const CORNER_START_ANGLES: readonly [number, number, number, number] = [
+  Math.PI,
+  1.5 * Math.PI,
+  0.5 * Math.PI,
+  0,
+];
+
+/**
+ * Obstacle positions on the inner arc surface — evenly spaced per quarter, including endpoints.
+ */
+export function getCornerObstaclePositions(): Vec2[] {
+  const out: Vec2[] = [];
+  const n = CORNER_PEGS_PER_QUARTER;
+  const span = Math.PI / 2;
+  const denom = Math.max(1, n - 1);
+  for (let i = 0; i < 4; i++) {
+    const centre = CORNER_ARC_CENTRES[i]!;
+    const startAngle = CORNER_START_ANGLES[i]!;
+    for (let k = 0; k < n; k++) {
+      const angle = startAngle + (k / denom) * span;
+      out.push({
+        x: centre.x + CORNER_RADIUS * Math.cos(angle),
+        y: centre.y + CORNER_RADIUS * Math.sin(angle),
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Four straight board bands (outer shell) between corner arcs — axis-aligned for Arcade Physics.
+ * Order: top, bottom, left, right.
+ */
+export function getStraightBoardRects(): [AxisRect, AxisRect, AxisRect, AxisRect] {
+  const t = BOARD_THICKNESS;
+  const topW = WALL_TOP_END_X - WALL_TOP_START_X;
+  const bottomW = WALL_BOTTOM_END_X - WALL_BOTTOM_START_X;
+  const sideH = WALL_SIDE_END_Y - WALL_SIDE_START_Y;
+
+  const top: AxisRect = {
+    cx: (WALL_TOP_START_X + WALL_TOP_END_X) / 2,
+    cy: WALL_TOP_INNER_Y / 2,
+    w: topW,
+    h: t,
+  };
+  const bottom: AxisRect = {
+    cx: (WALL_BOTTOM_START_X + WALL_BOTTOM_END_X) / 2,
+    cy: WALL_BOTTOM_INNER_Y + t / 2,
+    w: bottomW,
+    h: t,
+  };
+  const left: AxisRect = {
+    cx: WALL_LEFT_INNER_X / 2,
+    cy: (WALL_SIDE_START_Y + WALL_SIDE_END_Y) / 2,
+    w: t,
+    h: sideH,
+  };
+  const right: AxisRect = {
+    cx: WALL_RIGHT_INNER_X + t / 2,
+    cy: (WALL_SIDE_START_Y + WALL_SIDE_END_Y) / 2,
+    w: t,
+    h: sideH,
+  };
+
+  return [top, bottom, left, right];
+}
 
 export const POST_LEFT_CX = 182;
 export const POST_RIGHT_CX = 298;

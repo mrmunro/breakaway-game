@@ -1,8 +1,8 @@
 import * as Phaser from 'phaser';
 import {
   BOARD_THICKNESS,
-  CANVAS_HEIGHT,
-  CANVAS_WIDTH,
+  CORNER_OBSTACLE_RADIUS,
+  CORNER_RADIUS,
   CENTRE_ICE_Y,
   CENTRE_X,
   CREASE_RADIUS,
@@ -15,7 +15,15 @@ import {
   PLAYER_GOAL_MOUTH_Y,
 } from '../constants';
 import type { AxisRect } from './rinkGeometry';
-import { getOppositionGoalGeometry, getPlayerGoalGeometry, getPlayingInnerEdges } from './rinkGeometry';
+import {
+  CORNER_ARC_CENTRES,
+  CORNER_START_ANGLES,
+  getCornerObstaclePositions,
+  getOppositionGoalGeometry,
+  getPlayerGoalGeometry,
+  getPlayingInnerEdges,
+  getStraightBoardRects,
+} from './rinkGeometry';
 
 export type RinkHandles = {
   boardStatics: Phaser.Physics.Arcade.StaticGroup;
@@ -46,23 +54,46 @@ function addMouthZone(scene: Phaser.Scene, r: AxisRect): Phaser.GameObjects.Zone
   return z;
 }
 
+function createCornerObstacles(scene: Phaser.Scene, group: Phaser.Physics.Arcade.StaticGroup): void {
+  for (const p of getCornerObstaclePositions()) {
+    const peg = scene.physics.add.staticImage(p.x, p.y, 'corner_peg');
+    peg.setOrigin(0.5);
+    peg.setDisplaySize(16, 16);
+    peg.setCircle(CORNER_OBSTACLE_RADIUS);
+    peg.refreshBody();
+    group.add(peg);
+  }
+}
+
 export function createBoardStatics(scene: Phaser.Scene): Phaser.Physics.Arcade.StaticGroup {
   const g = scene.physics.add.staticGroup();
-  const t = BOARD_THICKNESS;
-  const w = CANVAS_WIDTH;
-  const h = CANVAS_HEIGHT;
-
-  const addBoard = (x: number, y: number, bw: number, bh: number): void => {
-    const r = scene.add.rectangle(x, y, bw, bh, 0xffffff);
-    scene.physics.add.existing(r, true);
-    g.add(r);
-  };
-
-  addBoard(w / 2, t / 2, w, t);
-  addBoard(w / 2, h - t / 2, w, t);
-  addBoard(t / 2, h / 2, t, h);
-  addBoard(w - t / 2, h / 2, t, h);
+  for (const r of getStraightBoardRects()) {
+    const rect = scene.add.rectangle(r.cx, r.cy, r.w, r.h, 0xffffff);
+    scene.physics.add.existing(rect, true);
+    g.add(rect);
+  }
+  createCornerObstacles(scene, g);
   return g;
+}
+
+/**
+ * Filled quarter-annulus (board thickness) so corners read continuous with straight boards.
+ * Inner radius = ice boundary; outer = inner + BOARD_THICKNESS (docs/rink.md).
+ */
+function drawRinkCorners(g: Phaser.GameObjects.Graphics): void {
+  const outerR = CORNER_RADIUS + BOARD_THICKNESS;
+  const innerR = CORNER_RADIUS;
+  g.fillStyle(0xffffff, 1);
+  for (let i = 0; i < 4; i++) {
+    const centre = CORNER_ARC_CENTRES[i]!;
+    const startAngle = CORNER_START_ANGLES[i]!;
+    const endAngle = startAngle + Math.PI / 2;
+    g.beginPath();
+    g.arc(centre.x, centre.y, outerR, startAngle, endAngle, false);
+    g.arc(centre.x, centre.y, innerR, endAngle, startAngle, true);
+    g.closePath();
+    g.fillPath();
+  }
 }
 
 /**
@@ -70,6 +101,8 @@ export function createBoardStatics(scene: Phaser.Scene): Phaser.Physics.Arcade.S
  */
 export function drawRinkMarkings(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
+  drawRinkCorners(g);
+
   const { left, right } = getPlayingInnerEdges();
 
   g.lineStyle(2, 0xffff00, 0.85);

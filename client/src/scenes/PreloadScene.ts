@@ -20,6 +20,7 @@ export class PreloadScene extends Phaser.Scene {
     makeRect(this, 'goal_post', 8, 30, 0xffffee);
     makeRect(this, 'goal_crossbar', 116, 8, 0xffffee);
     makeRect(this, 'goal_back_net', 100, 4, 0xdddddd);
+    makeRect(this, 'corner_peg', 16, 16, 0xffffff);
 
     registerArcadeBitmapFont(this);
 

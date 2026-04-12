@@ -51,7 +51,8 @@ export class GameScene extends Phaser.Scene {
     this.rinkHandles = createRink(this);
 
     this.player = this.physics.add.sprite(PHASE_1_P1_SPAWN_X, PHASE_1_P1_SPAWN_Y, 'player1');
-    this.player.setCollideWorldBounds(true);
+    // Rounded rink uses straight boards + corner pegs — not the rectangular physics world edge.
+    this.player.setCollideWorldBounds(false);
     const pBody = this.player.body as Phaser.Physics.Arcade.Body;
     pBody.setDrag(PLAYER_DRAG);
     pBody.setMaxVelocity(PLAYER_MAX_VELOCITY);
@@ -60,7 +61,7 @@ export class GameScene extends Phaser.Scene {
 
     const puckY = PHASE_1_P1_SPAWN_Y - 20;
     this.puck = this.physics.add.sprite(PHASE_1_P1_SPAWN_X, puckY, 'puck');
-    this.puck.setCollideWorldBounds(true);
+    this.puck.setCollideWorldBounds(false);
     const pkBody = this.puck.body as Phaser.Physics.Arcade.Body;
     pkBody.setDrag(PUCK_DRAG);
     pkBody.setMaxVelocity(PUCK_MAX_VELOCITY);

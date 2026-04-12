@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
+  CORNER_ARC_CENTRES,
   CROSSBAR_SPAN,
+  getCornerObstaclePositions,
   getOppositionGoalGeometry,
   getPlayerGoalGeometry,
   getPlayingInnerEdges,
+  getStraightBoardRects,
   POST_LEFT_CX,
   POST_RIGHT_CX,
 } from './rinkGeometry';
@@ -11,6 +14,16 @@ import {
   BOARD_THICKNESS,
   CANVAS_WIDTH,
   CENTRE_X,
+  CORNER_BL_X,
+  CORNER_BL_Y,
+  CORNER_BR_X,
+  CORNER_BR_Y,
+  CORNER_PEGS_PER_QUARTER,
+  CORNER_RADIUS,
+  CORNER_TL_X,
+  CORNER_TL_Y,
+  CORNER_TR_X,
+  CORNER_TR_Y,
   CREASE_RADIUS,
   GOAL_BACK_NET_HEIGHT,
   GOAL_CROSSBAR_HEIGHT,
@@ -22,6 +35,10 @@ import {
   OPP_GOAL_MOUTH_Y,
   PLAYER_GOAL_BACK_Y,
   PLAYER_GOAL_MOUTH_Y,
+  WALL_BOTTOM_INNER_Y,
+  WALL_LEFT_INNER_X,
+  WALL_RIGHT_INNER_X,
+  WALL_TOP_INNER_Y,
 } from '../constants';
 
 /**
@@ -120,5 +137,52 @@ describe('rinkGeometry', () => {
 
   it('crease radius is documented 54 px', () => {
     expect(CREASE_RADIUS).toBe(54);
+  });
+
+  describe('curved rink — corner arcs & boards (docs/rink.md)', () => {
+    it('arc centres match CONSTANTS.md', () => {
+      expect(CORNER_ARC_CENTRES).toEqual([
+        { x: CORNER_TL_X, y: CORNER_TL_Y },
+        { x: CORNER_TR_X, y: CORNER_TR_Y },
+        { x: CORNER_BL_X, y: CORNER_BL_Y },
+        { x: CORNER_BR_X, y: CORNER_BR_Y },
+      ]);
+    });
+
+    it('corner obstacle positions lie on arc (4 × CORNER_PEGS_PER_QUARTER)', () => {
+      const positions = getCornerObstaclePositions();
+      expect(positions).toHaveLength(4 * CORNER_PEGS_PER_QUARTER);
+      const eps = 0.5;
+      for (let c = 0; c < 4; c++) {
+        const centre = CORNER_ARC_CENTRES[c];
+        for (let s = 0; s < CORNER_PEGS_PER_QUARTER; s++) {
+          const p = positions[c * CORNER_PEGS_PER_QUARTER + s];
+          const d = Math.hypot(p.x - centre.x, p.y - centre.y);
+          expect(Math.abs(d - CORNER_RADIUS)).toBeLessThan(eps);
+        }
+      }
+    });
+
+    it('straight board rects align inner faces with documented wall extents', () => {
+      const [top, bottom, left, right] = getStraightBoardRects();
+      const t = BOARD_THICKNESS;
+
+      expect(top.cy + top.h / 2).toBe(WALL_TOP_INNER_Y);
+      expect(top.w).toBe(248);
+
+      expect(bottom.cy - bottom.h / 2).toBe(WALL_BOTTOM_INNER_Y);
+      expect(bottom.w).toBe(248);
+
+      expect(left.cx + left.w / 2).toBe(WALL_LEFT_INNER_X);
+      expect(left.h).toBe(622);
+
+      expect(right.cx - right.w / 2).toBe(WALL_RIGHT_INNER_X);
+      expect(right.h).toBe(622);
+
+      expect(top.h).toBe(t);
+      expect(bottom.h).toBe(t);
+      expect(left.w).toBe(t);
+      expect(right.w).toBe(t);
+    });
   });
 });

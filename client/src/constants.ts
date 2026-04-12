@@ -149,6 +149,37 @@ export const GOAL_MOUTH_ZONE_HEIGHT = 4;
 export const GOAL_BACK_NET_HEIGHT = 4;
 export const CREASE_RADIUS = 54;
 
+/** Rink corners — docs/rink.md, docs/CONSTANTS.md (Rink Corners). */
+export const CORNER_RADIUS = 100;
+export const CORNER_OBSTACLE_RADIUS = 8;
+/**
+ * Circular statics per quarter-arc (evenly spaced, including arc endpoints).
+ * Denser than the docs’ 3-peg prototype — prevents puck tunneling between pegs.
+ */
+export const CORNER_PEGS_PER_QUARTER = 9;
+export const CORNER_TL_X = 116;
+export const CORNER_TL_Y = 116;
+export const CORNER_TR_X = 364;
+export const CORNER_TR_Y = 116;
+export const CORNER_BL_X = 116;
+export const CORNER_BL_Y = 738;
+export const CORNER_BR_X = 364;
+export const CORNER_BR_Y = 738;
+/** Straight inner top/bottom wall X extents (between corner arcs). */
+export const WALL_TOP_START_X = 116;
+export const WALL_TOP_END_X = 364;
+export const WALL_BOTTOM_START_X = 116;
+export const WALL_BOTTOM_END_X = 364;
+/** Inner face Y of top / bottom straight boards. */
+export const WALL_TOP_INNER_Y = 16;
+export const WALL_BOTTOM_INNER_Y = 838;
+/** Straight inner left/right wall Y extents. */
+export const WALL_SIDE_START_Y = 116;
+export const WALL_SIDE_END_Y = 738;
+/** Inner face X of left / right straight boards. */
+export const WALL_LEFT_INNER_X = 16;
+export const WALL_RIGHT_INNER_X = 464;
+
 export const TRACK1_X = 352;
 export const TRACK1_START_Y = 846;
 export const TRACK1_END_Y = 648;
