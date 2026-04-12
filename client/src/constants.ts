@@ -172,11 +172,10 @@ export const CREASE_RADIUS = 54;
 export const CORNER_RADIUS = 100;
 export const CORNER_OBSTACLE_RADIUS = 8;
 /**
- * Peg centres are placed on a circle this far from each arc centre (inset from CORNER_RADIUS).
- * Larger values pull endpoint pegs away from straight-board junctions and increase peg overlap.
+ * Peg centres sit on CORNER_RADIUS minus this value (negative = peg arc **outside** inner ice arc).
  */
-export const CORNER_PEG_RADIAL_INSET_PX = 6;
-/** Radius used when placing peg positions (inner ice boundary minus optional inset). */
+export const CORNER_PEG_RADIAL_INSET_PX = -6;
+/** Radius from arc centre to each peg centre (CORNER_RADIUS − CORNER_PEG_RADIAL_INSET_PX). */
 export const CORNER_PEG_ARC_RADIUS = CORNER_RADIUS - CORNER_PEG_RADIAL_INSET_PX;
 
 /**
