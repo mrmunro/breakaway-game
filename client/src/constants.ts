@@ -179,28 +179,10 @@ export const CORNER_PEG_RADIAL_INSET_PX = -11;
 export const CORNER_PEG_ARC_RADIUS = CORNER_RADIUS - CORNER_PEG_RADIAL_INSET_PX;
 
 /**
- * Minimum pegs per quarter so consecutive peg chords ≤ 2× CORNER_OBSTACLE_RADIUS (touching chain).
- * Eliminates gaps that snag bodies sliding between circular pegs.
- */
-function computeCornerPegsPerQuarter(): number {
-  const span = Math.PI / 2;
-  const maxChord = 2 * CORNER_OBSTACLE_RADIUS;
-  const r = CORNER_PEG_ARC_RADIUS;
-  for (let n = 2; n <= 50; n++) {
-    const denom = Math.max(1, n - 1);
-    const delta = span / denom;
-    const chord = 2 * r * Math.sin(delta / 2);
-    if (chord <= maxChord) return n;
-  }
-  return 50;
-}
-
-/**
  * Circular statics per quarter-arc (evenly spaced, including arc endpoints).
- * Count is derived so peg circles touch; see computeCornerPegsPerQuarter.
- * Playtest: slide puck/player along boards through corners; profile frame cost if this rises materially.
+ * Denser faceting than the minimum touching chain — reduces sticking vs boards/corners.
  */
-export const CORNER_PEGS_PER_QUARTER = computeCornerPegsPerQuarter();
+export const CORNER_PEGS_PER_QUARTER = 15;
 export const CORNER_TL_X = 116 + RINK_OFFSET_X;
 export const CORNER_TL_Y = 116;
 export const CORNER_TR_X = 364 + RINK_OFFSET_X;

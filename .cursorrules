@@ -8,7 +8,7 @@
 - When returning a puck to the pool, call `puck.body.setEnable(false)` explicitly — do not rely on group auto-sleep.
 - Puck physics body MUST use `body.setCircle(6)` — circular body is required for correct corner deflection. A rectangular puck body will tunnel through or incorrectly deflect off corner obstacles.
 - Player 1 physics body MUST use `body.setCircle(PLAYER1_BODY_RADIUS)` — circular body for consistent corner/board sliding (not a rectangular AABB).
-- Corner collision uses multiple small circular static bodies per quarter-arc (radius 8 px); peg count is derived so adjacent pegs touch — see `CORNER_PEGS_PER_QUARTER` / `CORNER_PEG_ARC_RADIUS` in `constants.ts`. Never attempt diagonal/angled rectangular static bodies — Arcade Physics ignores rotation on collision.
+- Corner collision uses multiple small circular static bodies per quarter-arc (radius 8 px); peg count is `CORNER_PEGS_PER_QUARTER` (tuned for smooth sliding) — see `CORNER_PEG_ARC_RADIUS` in `constants.ts`. Never attempt diagonal/angled rectangular static bodies — Arcade Physics ignores rotation on collision.
 
 ## Canvas & Scaling
 - Logical canvas **height** is 854 px (9:16 vertical). **Width** is `CANVAS_WIDTH` in `constants.ts`: ice layout stays `RINK_WIDTH` (480) wide, centred; horizontal padding matches defensive `CAMERA_ZOOM` so the full rink width stays visible (+ `RINK_X_MARGIN_FRAC`).
