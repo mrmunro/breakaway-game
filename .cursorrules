@@ -1,0 +1,107 @@
+# Breakaway — AI Coding Rules
+# These invariants must never drift. If a generated suggestion contradicts any rule here, reject it.
+
+## Engine & Physics
+- Phaser 3.60+ ONLY. Do not suggest Phaser 4, PixiJS, or any other renderer.
+- Arcade Physics ONLY. Never use Matter.js or any other physics engine. `world.timeScale` does not exist in Arcade Physics — use `delta` scaling instead.
+- Object pooling via `Phaser.Physics.Arcade.Group` — this is the correct Arcade Physics API. Do not use Matter.js body management patterns.
+- When returning a puck to the pool, call `puck.body.setEnable(false)` explicitly — do not rely on group auto-sleep.
+- Puck physics body MUST use `body.setCircle(6)` — circular body is required for correct corner deflection. A rectangular puck body will tunnel through or incorrectly deflect off corner obstacles.
+- Corner collision uses 3 small circular static bodies per corner (radius 8 px) placed along the arc. Never attempt diagonal/angled rectangular static bodies — Arcade Physics ignores rotation on collision.
+
+## Canvas & Scaling
+- Logical canvas: 480×854 px (9:16). NEVER change these values.
+- Scale mode: `Phaser.Scale.FIT` with `autoCenter: Phaser.Scale.CENTER_BOTH`. This handles all devices.
+- All game coordinates are logical pixels. Never use screen pixels or `window.innerWidth/Height` in game logic.
+
+## Coordinate System — NEVER CHANGE
+- Player 1 ALWAYS plays bottom-to-top regardless of phase. W/↑ always means "toward the opposition goal."
+- Phase transitions swap background layers and enemy groups only. No scene restart (`scene.restart`) ever occurs during gameplay.
+- The Breakaway cinematic covers a background swap — Player 1's coordinates and momentum are preserved throughout.
+- Coordinate directions: Y increases downward (standard Phaser/canvas). "Moving toward goal" = negative Y velocity.
+- Goal Y positions are FIXED across all phases: opposition goal mouth y=26, player goal mouth y=828.
+- Blue line Y positions are FIXED: opposition blue line y=213, player blue line y=641.
+- Phase 2 blue line (y=641) is near the **bottom** of the canvas — Player 1 enters from below it. Do not move it to the top for Phase 2.
+
+## TypeScript
+- Strict TypeScript throughout (`"strict": true` in tsconfig). No `any` casts unless absolutely unavoidable, and comment why.
+- The game loop (`update()`) reads exclusively from `inputState`. No platform-specific input code inside `update()`.
+
+## Input Abstraction
+- All input handlers (keyboard + nipple.js + touch buttons) write to the shared `inputState` object.
+- nipple.js Y-axis MUST be inverted: `inputState.p1.moveVector.set(data.vector.x, -data.vector.y)`. Without this, up/down movement is reversed.
+- All touch handlers must call `e.preventDefault()` to block ghost mouse events.
+- All touch zones must have CSS `touch-action: none`.
+
+## Player Movement
+- Use `setAcceleration` + `setDrag(400)` — NOT `setVelocity` — for Player 1 movement to produce ice-glide feel.
+- Always normalise the acceleration vector before scaling: `if (accel.lengthSq() > 0) accel.normalize()`. Skipping this causes a ~41% speed boost on diagonal movement.
+
+## Shooting
+- Puck fires at normalised player velocity × `PUCK_SHOOT_SPEED`. Normalise BEFORE scaling so shot speed is always constant regardless of player speed.
+- If player speed < `MIN_SHOOT_SPEED` (50 px/s), fall back to aiming toward nearest goal automatically.
+- The MIN_SHOOT_SPEED fallback is suppressed during Breakaway — the player must be moving to shoot.
+
+## Checking
+- Checking is auto-triggered by Arcade Physics `overlap` callback — no dedicated button.
+- Only triggers if Player 1 speed ≥ `CHECK_THRESHOLD` (250 px/s). Below threshold: passive bump only.
+
+## Multiplayer (Colyseus)
+- Colyseus server is the SOLE physics authority for pucks. Clients do NOT simulate puck physics.
+- Puck position broadcast at 20 hz from server. Client interpolates between updates.
+- Client reconciliation: if interpolated puck position differs from server by > 8 px, snap immediately; ≤ 8 px, lerp over 3 frames.
+- Room created on `TitleScene` load (not game start). `maxClients = 2`.
+- Room code = first 4 chars of room ID uppercased.
+- P1 disconnect: broadcast `sessionTerminated`, call `this.disconnect()`. All clients return to title.
+- P2 disconnect: set `p2Present = false`, broadcast `p2Left`. Game continues. Tracks revert to AI control.
+
+## Scene Order
+- `BootScene` (1 frame) → `PreloadScene` (silent, no UI) → `TitleScene` (first visible screen)
+- Competition rule: NO loading screen visible to the player.
+
+## Performance Hard Limits
+- Max simultaneous pucks in play: 5
+- Max spinning enemies simultaneously: 3 (excess triggers stun-freeze instead)
+- Score popup BitmapText pool: 50 objects
+- Particles per emitter: 30 max
+- Exactly 4 reusable particle emitters: `puck_impact`, `check_hit`, `goal_score`, `ricochet`
+- Never create or destroy emitters at runtime — use `emitter.explode(count, x, y)`
+- Spinning enemies use Tweens driven from server positions, NOT physics bodies (removes them from broadphase)
+
+## Tunable Constants (never hardcode these values inline)
+- `THRUST = 800`
+- `PUCK_SHOOT_SPEED = 900`
+- `MIN_SHOOT_SPEED = 50`
+- `CHECK_THRESHOLD = 250`
+- `FLIPPER_SPEED` (TBD)
+- `BREAKAWAY_BURST_SPEED` (TBD)
+- `PORTAL_ENTRY_SPEED` (TBD)
+- Lives count, bonus-life triggers — all tunable constants
+
+## Bonus Mutual Exclusion
+- Breakaway and Office Hours cannot be simultaneously active.
+- A single `bonusActive: boolean` flag enforces this. Check it before triggering either bonus.
+
+## Shoot-to-Choose (Title & End Screen)
+- There is NO "Start Game" button for Player 1. All Player 1 navigation decisions are made by shooting a puck into a labelled net.
+- Title screen has up to 3 nets: Return portal (left, only if `?ref=` present), Start Game (centre), Vibeverse portal (right).
+- End screen has 2 nets: Play Again / Return to Title (centre-left), Vibeverse portal (right).
+- Each net has a puck auto-spawned in front. Same shoot mechanic as gameplay.
+- Start net validates name entry before triggering `startGame()` — show floating text if name is empty, do not block the puck.
+- Player 2 still uses a "Join Game" DOM button — the shoot mechanic is Player 1 only.
+
+## HUD
+- Score flash display: single persistent BitmapText, hidden (alpha=0) when not scoring, pulses and shows on every `SCORE_UPDATE` event, fades after `SCORE_DISPLAY_LINGER` ms of inactivity. Position changes per phase (see CONSTANTS.md).
+- Goals scoreboard: always visible at top-centre (x=240, y=8). Shows `YOU x — y OPP`. Updates on `GOAL_SCORED` and `LIFE_LOST` events. Persists across all phases.
+- Both HUD elements use BitmapText at `depth=100` — above all game objects.
+
+## Portal (Vibeverse)
+- Only Player 1 can trigger the portal. P2 sees `sessionTerminated` when it fires.
+- Outgoing URL: `http://portal.pieter.com` with params `username`, `color=white`, `speed=10`, `ref=window.location.origin`
+- Incoming: detect `?username` and `?ref` on TitleScene load. Pre-fill name; show return portal net if `ref` present.
+- Portal pucks do not affect score, multipliers, or game state.
+
+## Touch UI
+- All touch elements are DOM overlays (`position: absolute`) over the Phaser canvas. Not Phaser GameObjects.
+- nipple.js `mode: 'static'` only — not `dynamic`.
+- Touch controls are conditionally initialised: `if (this.sys.game.device.input.touch)`

@@ -1,0 +1,284 @@
+/**
+ * Tunable constants — single source of truth (see docs/CONSTANTS.md).
+ * Phase 1 player spawn (ARCHITECTURE.md): x=240, y=750.
+ */
+export const THRUST = 800;
+export const PLAYER_DRAG = 400;
+export const PLAYER_BOUNCE = 0.2;
+export const PLAYER_MAX_VELOCITY = 400;
+
+/** Max shot speed (full charge). Legacy alias used across docs. */
+export const PUCK_SHOOT_SPEED_MAX = 900;
+/** Min shot speed (tap / low charge). */
+export const PUCK_SHOOT_SPEED_MIN = 250;
+/** @deprecated Prefer PUCK_SHOOT_SPEED_MAX — kept for existing references. */
+export const PUCK_SHOOT_SPEED = PUCK_SHOOT_SPEED_MAX;
+export const MIN_SHOOT_SPEED = 50;
+export const PUCK_DRAG = 20;
+export const PUCK_BOUNCE = 0.9;
+export const PUCK_MAX_VELOCITY = 1200;
+export const PUCK_RESPAWN_DELAY = 3000;
+/** Distance from player centre to puck centre while carrying (stick ahead), px. */
+export const PUCK_CARRY_OFFSET_PX = 22;
+/** Charge fill rate while X held and puck is carried (0–1 per second). */
+export const PUCK_CHARGE_PER_SECOND = 1.25;
+/** Floor on charge fraction so a tap still produces a weak shot (0–1). */
+export const PUCK_CHARGE_MIN_FRACTION = 0.12;
+/** If |moveVector| below this after normalise, treat as stationary for carry facing. */
+export const PUCK_CARRY_FACING_EPSILON = 0.001;
+
+export const OPP_THRUST = 600;
+export const OPP_DRAG = 400;
+export const OPP_MAX_VELOCITY = 300;
+export const OPP_SPRINT_VELOCITY = 480;
+export const OPP_SPRINT_RANGE = 120;
+export const OPP_BOUNCE = 0.3;
+export const OPP_COUNT_OUTFIELD = 5;
+export const OPP_COUNT_NETMINDER = 1;
+
+export const NETMINDER_Y = 45;
+export const NETMINDER_X_MIN = 175;
+export const NETMINDER_X_MAX = 305;
+export const NETMINDER_SPEED = 220;
+export const NETMINDER_REACTION_LERP = 0.06;
+
+export const CHECK_THRESHOLD = 250;
+export const CHECK_STUN_DURATION = 1000;
+export const MAX_SPINNING_ENEMIES = 3;
+
+export const BREAKAWAY_BURST_SPEED = 800;
+export const BREAKAWAY_DELTA_SCALE = 0.2;
+export const BREAKAWAY_CAMERA_ZOOM = 1.5;
+
+export const FLIPPER_SPEED = 400;
+export const FLIPPER_TWEEN_DURATION = 80;
+export const FLIPPER_ANGLE_OFFSET = 45;
+
+export const PENALTY_KILL_REMOVED_ROLE = 'CENTRE' as const;
+export const PENALTY_KILL_FORMATION = 'COLLAPSING_BOX' as const;
+
+export const OFFICE_HOURS_PUCK_COUNT = 4;
+export const OFFICE_HOURS_PUCK_INTERVAL = 1000;
+
+export const PHASE_TRANSITION_FADE = 300;
+export const PHASE_3_DURATION = 120000;
+export const PHASE_1_WAVES = 5;
+export const PHASE_2_WAVES = 5;
+
+export const SCORE_DISPLAY_PHASE1_X = 240;
+export const SCORE_DISPLAY_PHASE1_Y = 228;
+export const SCORE_DISPLAY_PHASE2_X = 240;
+export const SCORE_DISPLAY_PHASE2_Y = 626;
+export const SCORE_DISPLAY_PHASE3_X = 240;
+export const SCORE_DISPLAY_PHASE3_Y = 412;
+export const SCORE_DISPLAY_FONT_SIZE = 32;
+export const SCORE_DISPLAY_PULSE_SCALE = 1.4;
+export const SCORE_DISPLAY_PULSE_DURATION = 80;
+export const SCORE_DISPLAY_LINGER = 1500;
+export const SCORE_DISPLAY_FADE = 800;
+
+export const GOALS_BOARD_X = 240;
+export const GOALS_BOARD_Y = 8;
+export const GOALS_BOARD_FONT_SIZE = 16;
+export const GOALS_BOARD_FLASH_REPEAT = 2;
+
+export const TITLE_START_NET_X = 240;
+export const TITLE_START_NET_Y = 780;
+export const TITLE_PORTAL_NET_X = 380;
+export const TITLE_PORTAL_NET_Y = 780;
+export const TITLE_RETURN_NET_X = 100;
+export const TITLE_RETURN_NET_Y = 780;
+export const TITLE_PUCK_SPAWN_Y = 750;
+export const TITLE_P1_SPAWN_X = 240;
+export const TITLE_P1_SPAWN_Y = 427;
+
+export const END_RETURN_NET_X = 180;
+export const END_RETURN_NET_Y = 750;
+export const END_PORTAL_NET_X = 340;
+export const END_PORTAL_NET_Y = 750;
+export const END_PUCK_SPAWN_Y = 720;
+
+export const PORTAL_ENTRY_SPEED = 200;
+export const PORTAL_CIRCLE_DURATION = 400;
+export const PORTAL_PLAYER_SCALE_DURATION = 300;
+export const PORTAL_PUCK_DELAY = 300;
+export const PORTAL_CIRCLE_FADE_DURATION = 400;
+export const PORTAL_COLOR = 0x00ff88;
+export const PORTAL_PARAMS_COLOR = 'white' as const;
+export const PORTAL_PARAMS_SPEED = '10' as const;
+
+export const MAX_CLIENTS = 2;
+export const ROOM_CODE_LENGTH = 4;
+export const PUCK_BROADCAST_HZ = 20;
+export const RECONCILE_SNAP_THRESHOLD = 8;
+export const RECONCILE_LERP_FRAMES = 3;
+
+export const STARTING_LIVES = 3;
+
+export const MAX_PUCKS = 5;
+export const SCORE_POPUP_POOL_SIZE = 50;
+export const MAX_PARTICLES_PER_EMITTER = 30;
+export const PARTICLE_THROTTLE_HIGH = 8;
+export const PARTICLE_THROTTLE_LOW = 6;
+
+export const CANVAS_WIDTH = 480;
+export const CANVAS_HEIGHT = 854;
+/** Temporary: show logical vs displayed canvas metrics (scale debug overlay). Set false to hide. */
+export const DEBUG_SCALE_OVERLAY = true;
+export const BOARD_THICKNESS = 16;
+export const PLAYING_WIDTH = 448;
+export const CENTRE_X = 240;
+export const OPP_GOAL_MOUTH_Y = 26;
+export const OPP_GOAL_BACK_Y = 56;
+export const OPP_CREASE_Y = 100;
+export const OPP_BLUE_LINE_Y = 213;
+export const CENTRE_ICE_Y = 427;
+export const PLAYER_BLUE_LINE_Y = 641;
+export const PLAYER_CREASE_Y = 754;
+export const PLAYER_GOAL_BACK_Y = 798;
+export const PLAYER_GOAL_MOUTH_Y = 828;
+export const PLAYER_GOAL_LINE_Y = 838;
+
+export const GOAL_MOUTH_WIDTH = 100;
+export const GOAL_DEPTH = 30;
+export const GOAL_POST_WIDTH = 8;
+export const GOAL_CROSSBAR_HEIGHT = 8;
+/** Mouth overlap strip height (docs/rink.md). */
+export const GOAL_MOUTH_ZONE_HEIGHT = 4;
+/** Back-of-net rebound surface height (docs/rink.md). */
+export const GOAL_BACK_NET_HEIGHT = 4;
+export const CREASE_RADIUS = 54;
+
+export const TRACK1_X = 352;
+export const TRACK1_START_Y = 846;
+export const TRACK1_END_Y = 648;
+
+export const TRACK2_BASE_X = 128;
+export const TRACK2_START_Y = 846;
+export const TRACK2_CURVE_START_Y = 720;
+export const TRACK2_CTRL_X = 128;
+export const TRACK2_CTRL_Y = 670;
+export const TRACK2_END_X = 175;
+export const TRACK2_END_Y = 648;
+
+export const TRACK_MAX_T_SPEED = 0.0015;
+export const TRACK_ACCEL = 0.003;
+export const TRACK_DECEL = 0.008;
+export const TRACK_AI_LERP = 0.05;
+
+export const TRACK3_START_X = 128;
+export const TRACK3_START_Y = 220;
+export const TRACK3_CURVE_START_Y = 26;
+export const TRACK3_CP_X = 182;
+export const TRACK3_CP_Y = 26;
+export const TRACK3_END_X = 240;
+export const TRACK3_END_Y = 12;
+export const TRACK3_OFFICE_HOURS_T = 0.98;
+
+export const TRACK4_X = 240;
+export const TRACK4_START_Y = 213;
+export const TRACK4_END_Y = 115;
+
+export const TRACK5_BASE_X = 352;
+export const TRACK5_START_Y = 220;
+export const TRACK5_CURVE_START_Y = 50;
+export const TRACK5_CP_X = 352;
+export const TRACK5_CP_Y = 12;
+export const TRACK5_END_X = 330;
+export const TRACK5_END_Y = 12;
+
+export const TRACK2_P3_EXT_END_X = 215;
+export const TRACK2_P3_EXT_END_Y = 320;
+export const TRACK2_P3_EXT_CP_X = 175;
+export const TRACK2_P3_EXT_CP_Y = 400;
+
+export const TRACK5_P3_START_Y = 641;
+export const TRACK5_P3_END_X = 330;
+export const TRACK5_P3_END_Y = 12;
+
+export const T1_MAX_ATTACK = 1.0;
+export const T1_MAX_CHASE = 1.0;
+export const T1_MAX_DEFEND = 0.3;
+export const T2_MAX_ATTACK = 0.7;
+export const T2_MAX_CHASE = 0.7;
+export const T2_MAX_DEFEND = 1.0;
+export const T3_MAX_ATTACK = 0.0;
+export const T3_MAX_CHASE = 0.3;
+export const T3_MAX_DEFEND = 1.0;
+export const T5_MAX_ATTACK = 0.33;
+export const T5_MAX_CHASE = 0.5;
+export const T5_MAX_DEFEND = 1.0;
+
+export const FORM_LEFT_X = 155;
+export const FORM_RIGHT_X = 325;
+export const FORM_FRONT_Y = 100;
+export const FORM_CENTRE_Y = 115;
+export const FORM_BACK_Y = 151;
+export const PRESS_RADIUS = 80;
+
+export const BOX_COLLAPSE_TARGET_LF = { x: 182, y: 80 } as const;
+export const BOX_COLLAPSE_TARGET_RF = { x: 298, y: 80 } as const;
+export const BOX_COLLAPSE_TARGET_LB = { x: 182, y: 100 } as const;
+export const BOX_COLLAPSE_TARGET_RB = { x: 298, y: 100 } as const;
+export const BOX_CENTRE_Y_OFFSET = 20;
+
+export const LINES_FRONT_MIN_Y = 100;
+export const LINES_BACK_MIN_Y = 100;
+export const LINES_BACK_MAX_Y = 213;
+export const LINES_BACK_CENTRE_MIN_X = 130;
+export const LINES_BACK_CENTRE_MAX_X = 350;
+export const LINES_BACK_SPREAD = 85;
+export const LINES_FRONT_Y_OFFSET = 10;
+export const LINES_BACK_Y_OFFSET = 40;
+export const LINES_FRONT_LERP = 0.05;
+export const LINES_BACK_Y_LERP = 0.04;
+export const LINES_BACK_X_LERP = 0.03;
+
+export const ZONE_RADIUS_FRONT = 80;
+export const ZONE_RADIUS_CENTRE = 65;
+export const ZONE_RADIUS_BACK = 100;
+export const ZONE_CHASE_SPEED = 200;
+export const ZONE_RETURN_SPEED = 80;
+export const OFFICE_EXCLUSION_X = 240;
+export const OFFICE_EXCLUSION_Y = 12;
+export const OFFICE_EXCLUSION_RADIUS = 55;
+
+export const MULTIPLIER_START = 1;
+export const MULTIPLIER_FLOOR = 1;
+export const MULTIPLIER_CAP = 99;
+
+export const SCORE_CHECK = 250;
+export const SCORE_RICOCHET = 150;
+export const SCORE_OPP_HITS_BOARDS = 100;
+export const SCORE_OPP_HITS_POST = 200;
+export const SCORE_SHOOT_SPINNING_OPP = 400;
+export const SCORE_SPINNING_OPP_HITS_POST = 300;
+export const SCORE_SPINNING_OPP_HITS_BACK_NET = 350;
+export const SCORE_CHAIN_CHECK = 400;
+export const SCORE_OPP_ELIMINATION = 600;
+export const SCORE_OPP_ELIMINATION_CHAIN = 600;
+export const SCORE_SHOOT_OPP = 300;
+export const SCORE_INTERCEPTION = 100;
+
+export const SCORE_PUCK_HITS_POST = 50;
+export const SCORE_PUCK_HITS_BACK_NET = 25;
+
+export const SCORE_GOAL = 1000;
+export const SCORE_GOAL_OFFICE_ASSIST = 1500;
+export const SCORE_GOAL_OFFICE_AUTO = 800;
+export const SCORE_GOAL_POWER_PLAY = 1000;
+export const SCORE_GOAL_BREAKAWAY = 3000;
+export const SCORE_ZONE_CLEAR_DEDUCTION = -500;
+export const SCORE_WAVE_CLEAR_BONUS_P1 = 500;
+export const SCORE_WAVE_CLEAR_BONUS_P2 = 750;
+
+export const PLAYER1_SPRITE_SIZE = 28;
+export const PLAYER1_BODY_SIZE = 24;
+export const OPP_SPRITE_SIZE = 24;
+export const OPP_BODY_SIZE = 20;
+export const PUCK_SPRITE_DIAMETER = 14;
+export const PUCK_BODY_DIAMETER = 12;
+
+/** Phase 1 — defensive zone start (ARCHITECTURE.md). */
+export const PHASE_1_P1_SPAWN_X = CENTRE_X;
+export const PHASE_1_P1_SPAWN_Y = 750;

@@ -1,0 +1,180 @@
+# Breakaway — Phase 1: Defense ("The Deny Phase")
+# Use this file when implementing Phase 1 enemy AI, wave logic, and checking.
+# Also load: ARCHITECTURE.md (coordinate system, FSM), controls.md (checking trigger), CONSTANTS.md, rink.md (track definitions)
+
+## Overview
+- Single-end ice. Defensive zone only. Player's goal at the bottom of screen (y=828).
+- Opposition attacks from top of screen (y=0) downward toward player's goal.
+- Player 1 plays bottom-to-top (W/↑ = toward opposition). Coordinate system never changes.
+- Blue line at y=213 — near the top of the canvas. Opponents enter the zone by crossing this line downward.
+- **2 defensive tracks** in Phase 1. See `rink.md` for path definitions and movement implementation.
+- 5 waves. Lose a life on each opposition goal. Lives pool is shared with Phase 3.
+- Phase ends when all 5 waves are complete. Transition to Phase 2 via fade (see ARCHITECTURE.md).
+
+## Phase 1 Tracks
+Two tracks modelled on Stiga Playoff Hockey defensive layout. Both run from behind the player goal upward to just before the blue line. Track position uses path-following (`t` value 0→1); see `rink.md` for full implementation.
+
+| Track | Side | X range | Y range | Shape |
+|---|---|---|---|---|
+| Track 1 — Right Defender | Right of goal | x=352 (fixed) | y=846 → y=648 | Straight |
+| Track 2 — Left Defender | Left of goal | x=128 → x=175 | y=846 → y=648 | Curved rightward near blue line |
+
+**Track 1** covers the right channel. Positioned one-third of the way from the right goalpost to the right board. Blocks right-side shots and cross-ice passes when positioned low.
+
+**Track 2** covers the left channel with extended reach. Starts one-third from the left goalpost to the left board. Runs straight until approximately y=720 then curves rightward, finishing at x=175 by y=648. The curve positions the teammate closer to the front-of-net centre at full extension — effective for deflecting shots across the crease.
+
+**AI track behaviour:** Each track teammate uses a lerp-smoothed position along the path, tracking the puck's Y position. See `rink.md` — Track Movement section.
+
+**P2 human control:** P2 selects a track (key 1 or 2, or ←/→), then moves the selected teammate with ↑/↓. The unselected track reverts to AI control. Flipper activates with Space.
+
+## Opposition Behaviour
+**Always 5 outfield players. No netminder in Phase 1** (player's goal is defended by track teammates and Player 1). See `CONSTANTS.md` for speed values (`OPP_MAX_VELOCITY`, `OPP_SPRINT_VELOCITY`).
+
+- Semi-free movement following Phaser.Paths set by formation/tactic.
+- **Sprint trigger:** any opposition player within `OPP_SPRINT_RANGE` (120 px) of Player 1 or the puck accelerates to `OPP_SPRINT_VELOCITY` (480 px/s). Outside range: moves at `OPP_MAX_VELOCITY` (300 px/s).
+- Pass quickly to create scoring opportunities at pre-configured positions.
+- Defensive opposition players: move parallel to blue line only — do not advance into attacking zone.
+- Forward opposition players: may break formation to collect puck IF puck is within specified range.
+  - On collection: pass to a defensive teammate OR attempt shot if near pre-configured shooting positions.
+  - If they cannot collect: return to formation starting position. Reset and restart.
+- On Player 1 interception/turnover: ALL opposition return to formation start. New puck enters play.
+- On Player 1 check: checked player enters spin state (see Checking section below).
+
+## Puck Rules
+- Hard cap: **5 pucks maximum** in play simultaneously.
+- If 5 pucks in play: opposition starts movement without puck, aiming to intercept/steal.
+- If a puck escapes the zone (crosses blue line without a sprite possessing it):
+  - A new opposition player skates in from the top at the puck's exit X position.
+  - They collect the puck and pass to an opposition defenseman.
+  - If opposition already holds a puck: the defenseman attempts a slapshot from the blue line.
+- Pool management: use `Phaser.Physics.Arcade.Group` with hard limit of 5. On return to pool: `body.setEnable(false)`.
+
+## Wave Sequence
+Fixed order — no randomisation. Recycling via `waveIndex % formations.length`:
+
+| Wave index | Formation |
+|---|---|
+| 0 | Umbrella |
+| 1 | Overload |
+| 2 | 1-3-1 Trap |
+| 3 | Umbrella (recycled) |
+| 4 | Overload (recycled) |
+
+```typescript
+const PHASE_1_FORMATIONS = ['UMBRELLA', 'OVERLOAD', 'TRAP_131', 'UMBRELLA', 'OVERLOAD'];
+// Access: PHASE_1_FORMATIONS[waveIndex % PHASE_1_FORMATIONS.length]
+```
+
+## Formations
+
+### The Umbrella
+- 3 attackers at the perimeter (blue line/half-boards)
+- 2 near the crease
+- Creates a wide arc — player must intercept from multiple angles
+
+### The Overload
+- All attackers crowd one side of the ice
+- Forces player into tight corner engagement
+- Goal: force a turnover via sheer pressure in one zone
+
+### The 1-3-1 Trap (boss wave)
+- 1 lead forechecker
+- 3 players spread across the middle
+- 1 deep defender
+- Neutral-zone setup that limits breakout lanes — acts as the phase's hardest wave
+
+## Wave End Conditions
+A wave ends when ANY of:
+- Opposition scores (life lost; lives--; broadcast `LIFE_LOST` event)
+- All opposition players eliminated:
+  - Player 1 shoots them with the puck
+  - Player 1 checks them into another opposition player
+  - Player 1 checks them off-screen beyond the blue line
+- Player 1 triggers **Breakaway** (see below)
+
+## Checking Rules
+Checking is auto-triggered — no button. Implemented as an Arcade Physics `overlap` callback:
+
+```typescript
+const CHECK_THRESHOLD = 250; // px/s — tunable constant
+
+scene.physics.add.overlap(player1, oppositionGroup, (p1, opp) => {
+  const spd = Math.hypot(p1.body.velocity.x, p1.body.velocity.y);
+  if (spd >= CHECK_THRESHOLD) triggerCheck(p1, opp);
+  // Below threshold: passive bump — no checking outcome
+});
+```
+
+On check in Phase 1 (defense): checked opposition player enters **spin state**:
+- Physics body continues moving (bounce off boards, goals, track teammates, other players)
+- Each bounce/collision while spinning = additional score
+- Spin ends when:
+  - Spins into another opposition player (chain check — that player also spins)
+  - Exits screen beyond the blue line
+  - Player 1 shoots puck at them ("kill")
+- Cap: max 3 spinning enemies simultaneously. When at cap, new checks trigger a 1-second stun-freeze instead.
+- Spinning enemies use **Tweens** driven from server-broadcast positions — NOT physics bodies (keeps them out of broadphase).
+
+## Breakaway Trigger (Phase 1)
+Triggered when Player 1 receives a pass at or beyond the blue line from any teammate (track teammate or Player 2, game- or human-controlled), not blocked by an opposition defenseman.
+
+On trigger:
+1. `bonusActive = true`
+2. **All track teammates are immediately removed from the ice.** Track sprites are hidden; physics bodies disabled.
+3. **If Player 2 is present:** `p2FreeMovement = true` is broadcast to all clients. Player 2 becomes a second free-moving skater (arrow keys + Space to shoot). Player 1 starts with the puck.
+4. Cinematic overlay appears
+5. During cinematic: background swaps from defensive zone to offensive zone; all enemies cleared except opposition netminder; netminder spawns at top of screen
+6. Cinematic ends: Player 1 positioned near bottom of offensive zone, still moving upward
+7. `player1.body.setVelocity(0, -BREAKAWAY_BURST_SPEED)` fires
+8. Timer pauses for Phase 3 (N/A in Phase 1)
+9. On Breakaway sequence end: `bonusActive = false`; `p2FreeMovement = false`; track teammates reform at their Phase 1 start positions (t=0); wave ends
+
+See `docs/ARCHITECTURE.md` — Coordinate System for full Breakaway transition sequence.
+
+## Scoring (Phase 1)
+See `CONSTANTS.md` — Scoring & Multiplier System for the full reference. Key values:
+
+| Action | Base score | Multiplier effect |
+|---|---|---|
+| Puck interception | 100 | — |
+| Check | 250 | +1 |
+| Ricochet (each surface hit) | 150 | +1 |
+| Opponent hits boards (spin) | 100 | +1 |
+| Opponent hits goalpost (spin) | 200 | +1 |
+| Shoot spinning opponent | 400 | +1 |
+| Spinning opp hits goalpost | 300 | ×2 |
+| Spinning opp hits back of net | 350 | ×2 |
+| Chain check (spin-to-spin) | 400 | ×2 |
+| Opponent elimination | 600 | — |
+| Opponent elimination via chain | 600 | +2 |
+| Wave clear (no life lost) | 500 × mult | — |
+| Puck hits post | 50 | — |
+| Puck hits back of net (rebound) | 25 | — |
+| Breakaway goal | 3000 | ×3 |
+
+Multiplier starts at ×1 per phase; **persists across all waves within the phase**. Every ricochet/spin adds to it — a long chain before a Breakaway goal can produce very large payoffs. See `CONSTANTS.md` for full multiplier rules.
+
+## Goalpost & Board Collision Scoring
+Every collision generates points — collisions are scoring opportunities, not just obstacles.
+
+| Collision event | Points | Juice |
+|---|---|---|
+| Puck hits goalpost (either goal) | 50 | Post flashes red/white (100 ms); "clang" SFX; micro screen-shake |
+| Puck hits back of net — rebounds out, no goal | 25 | Short SFX; puck stays in play |
+| Opposition hits goalpost after check | 200 | Spin continues after impact |
+| Spinning opposition hits goalpost | 300 | Chain bonus |
+| Spinning opposition hits back of net | 350 | Rare — maximum chain reward |
+| Opposition hits boards during spin | 100 | Spin continues |
+| Player 1 hits goalpost | 0 | 1 s stun + SFX; no self-score |
+| Player 1 hits boards | 0 | Speed clamp; no stun |
+
+**Puck rebound from back of net:** puck does not score and does not end the wave — it rebounds at bounce=0.9 back into play. A misdirected shot that comes back out is an opportunity for a follow-up.
+
+**Player 1 / goalpost collision:** Player 1 can be knocked into the goalposts by opposition checks or by their own momentum. Result is a 1-second stun only — identical to being checked. No self-scoring.
+
+**Registering which post was hit:** Track left post vs right post vs crossbar separately so the Juice system can play the correct directional screen-shake and so chain analytics are possible.
+
+## Power Play
+- Triggered when Player 1 is checked while NOT possessing the puck (attack context — see Phase 2 for full rules).
+- In Phase 1 (defense): Player 1 being checked = knocked over + stunned 1 second + loses puck possession (puck runs free).
+- Power play stacking prevention: if a power play puck is already active, being checked again = stun only (no new power play puck).
