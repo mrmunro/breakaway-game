@@ -123,11 +123,6 @@ export const PARTICLE_THROTTLE_LOW = 6;
 
 export const CANVAS_WIDTH = 480;
 export const CANVAS_HEIGHT = 854;
-/**
- * GameScene camera (Task C2): full rink visible — no side cropping.
- * Visible world width = CANVAS_WIDTH / zoom; must keep zoom ≤ 1 so all 480px of boards stay on screen.
- */
-export const CAMERA_ZOOM = 1;
 /** Temporary: show logical vs displayed canvas metrics (scale debug overlay). Set false to hide. */
 export const DEBUG_SCALE_OVERLAY = true;
 export const BOARD_THICKNESS = 16;
@@ -138,6 +133,21 @@ export const OPP_GOAL_BACK_Y = 56;
 export const OPP_CREASE_Y = 100;
 export const OPP_BLUE_LINE_Y = 213;
 export const CENTRE_ICE_Y = 427;
+/**
+ * GameScene camera (C2): defensive framing — visible world runs from this Y (centre red line + offset)
+ * down to the bottom of the world. Uniform zoom crops board sides; scroll Y follows play past the line.
+ */
+export const CAMERA_ABOVE_CENTRE_PX = 50;
+export const CAMERA_DEFENSIVE_VIEW_TOP_Y = CENTRE_ICE_Y + CAMERA_ABOVE_CENTRE_PX;
+/** World height shown in the default defensive frame (bottom = CANVAS_HEIGHT). */
+export const CAMERA_DEFENSIVE_VIEW_HEIGHT = CANVAS_HEIGHT - CAMERA_DEFENSIVE_VIEW_TOP_Y;
+/** Uniform zoom so visible world height equals CAMERA_DEFENSIVE_VIEW_HEIGHT (854 / zoom). */
+export const CAMERA_ZOOM = CANVAS_HEIGHT / CAMERA_DEFENSIVE_VIEW_HEIGHT;
+/** Initial / idle vertical centre when the frame spans defensive zone only. */
+export const CAMERA_DEFENSIVE_VIEW_CENTER_Y =
+  (CAMERA_DEFENSIVE_VIEW_TOP_Y + CANVAS_HEIGHT) / 2;
+/** Exponential smoothing for vertical camera follow (higher = snappier). */
+export const CAMERA_FOLLOW_SMOOTH = 10;
 export const PLAYER_BLUE_LINE_Y = 641;
 export const PLAYER_CREASE_Y = 754;
 export const PLAYER_GOAL_BACK_Y = 798;

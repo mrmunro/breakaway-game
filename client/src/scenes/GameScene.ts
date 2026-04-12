@@ -3,6 +3,8 @@ import type { Room } from 'colyseus.js';
 import { createRink, type RinkHandles } from '../game/createRink';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import {
+  CAMERA_DEFENSIVE_VIEW_CENTER_Y,
+  CAMERA_FOLLOW_SMOOTH,
   CAMERA_ZOOM,
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
@@ -40,6 +42,8 @@ export class GameScene extends Phaser.Scene {
   private readonly puckCarryFacing = new Phaser.Math.Vector2(0, -1);
   private shootCharge01 = 0;
   private prevShootKeyHeld = false;
+  /** Smoothed vertical camera centre; X fixed at CENTRE_X. */
+  private camSmoothY = CAMERA_DEFENSIVE_VIEW_CENTER_Y;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -83,8 +87,8 @@ export class GameScene extends Phaser.Scene {
     cam.setBounds(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     cam.setZoom(CAMERA_ZOOM);
     cam.roundPixels = true;
-    // Full 480×854 world in view (zoom 1); no scroll/follow — follow would crop top/bottom.
-    cam.centerOn(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+    // Defensive frame: bottom of world to centre line + CAMERA_ABOVE_CENTRE_PX; scroll when play crosses up.
+    cam.centerOn(CENTRE_X, this.camSmoothY);
 
     registerP1Keyboard(this);
     attachScaleDebugOverlay(this);
@@ -143,6 +147,19 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.prevShootKeyHeld = shootHeld;
+
+    this.updateCameraFollow(delta);
+  }
+
+  /** Vertical follow toward player+puck midpoint; clamp so the zoomed view stays inside the world. */
+  private updateCameraFollow(delta: number): void {
+    const cam = this.cameras.main;
+    const targetY = (this.player.y + this.puck.y) / 2;
+    const k = 1 - Math.exp(-(CAMERA_FOLLOW_SMOOTH * delta) / 1000);
+    this.camSmoothY = Phaser.Math.Linear(this.camSmoothY, targetY, k);
+    const halfH = cam.displayHeight / 2;
+    this.camSmoothY = Phaser.Math.Clamp(this.camSmoothY, halfH, CANVAS_HEIGHT - halfH);
+    cam.centerOn(CENTRE_X, this.camSmoothY);
   }
 
   private updateCarryFacing(): void {
