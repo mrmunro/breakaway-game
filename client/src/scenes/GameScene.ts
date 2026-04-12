@@ -3,7 +3,6 @@ import type { Room } from 'colyseus.js';
 import { createRink, type RinkHandles } from '../game/createRink';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import {
-  CAMERA_FOLLOW_SMOOTH,
   CAMERA_ZOOM,
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
@@ -41,8 +40,6 @@ export class GameScene extends Phaser.Scene {
   private readonly puckCarryFacing = new Phaser.Math.Vector2(0, -1);
   private shootCharge01 = 0;
   private prevShootKeyHeld = false;
-  /** Smoothed vertical focus (player + puck midpoint Y); X stays at CENTRE_X (C2). */
-  private camSmoothY = 0;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -82,13 +79,12 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.puck, () => this.tryPickupPuck(), undefined, this);
 
-    this.camSmoothY = (PHASE_1_P1_SPAWN_Y + puckY) / 2;
-
     const cam = this.cameras.main;
     cam.setBounds(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     cam.setZoom(CAMERA_ZOOM);
     cam.roundPixels = true;
-    cam.centerOn(CENTRE_X, this.camSmoothY);
+    // Full 480×854 world in view (zoom 1); no scroll/follow — follow would crop top/bottom.
+    cam.centerOn(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
 
     registerP1Keyboard(this);
     attachScaleDebugOverlay(this);
@@ -147,16 +143,6 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.prevShootKeyHeld = shootHeld;
-
-    this.updateCameraFollow(delta);
-  }
-
-  /** C2: smooth follow on Y only; horizontal centre fixed so the camera never pans left/right. */
-  private updateCameraFollow(delta: number): void {
-    const targetY = (this.player.y + this.puck.y) / 2;
-    const k = 1 - Math.exp(-(CAMERA_FOLLOW_SMOOTH * delta) / 1000);
-    this.camSmoothY = Phaser.Math.Linear(this.camSmoothY, targetY, k);
-    this.cameras.main.centerOn(CENTRE_X, this.camSmoothY);
   }
 
   private updateCarryFacing(): void {

@@ -124,12 +124,10 @@ export const PARTICLE_THROTTLE_LOW = 6;
 export const CANVAS_WIDTH = 480;
 export const CANVAS_HEIGHT = 854;
 /**
- * GameScene camera (Task C2): zoom + vertical follow only; horizontal centre locked to rink middle.
- * World coordinates stay 480×854; camera never pans horizontally (fits laptop landscape letterboxing).
+ * GameScene camera (Task C2): full rink visible — no side cropping.
+ * Visible world width = CANVAS_WIDTH / zoom; must keep zoom ≤ 1 so all 480px of boards stay on screen.
  */
-export const CAMERA_ZOOM = 1.4;
-/** Exponential smoothing for vertical camera follow (higher = snappier). */
-export const CAMERA_FOLLOW_SMOOTH = 10;
+export const CAMERA_ZOOM = 1;
 /** Temporary: show logical vs displayed canvas metrics (scale debug overlay). Set false to hide. */
 export const DEBUG_SCALE_OVERLAY = true;
 export const BOARD_THICKNESS = 16;
