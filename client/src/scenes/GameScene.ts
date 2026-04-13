@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import type { Room } from 'colyseus.js';
-import { createRink, type RinkHandles } from '../game/createRink';
+import { addFullRinkBackdrop, createRink, type RinkHandles } from '../game/createRink';
+import { FULL_RINK_TEXTURE_KEY, fullRinkBgUrl } from '../game/rinkBackgroundAsset';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import {
   CAMERA_FOLLOW_SMOOTH,
@@ -8,6 +9,8 @@ import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
   CENTRE_X,
+  DEPTH_PLAYFIELD_ENTITIES,
+  DEPTH_PLAYER_OFFSCREEN_POINTER,
   OPP_GOAL_MOUTH_Y,
   PHASE_1_P1_SPAWN_X,
   PHASE_1_P1_SPAWN_Y,
@@ -53,6 +56,12 @@ export class GameScene extends Phaser.Scene {
     super({ key: 'GameScene' });
   }
 
+  preload(): void {
+    if (!this.textures.exists(FULL_RINK_TEXTURE_KEY)) {
+      this.load.image(FULL_RINK_TEXTURE_KEY, fullRinkBgUrl);
+    }
+  }
+
   init(data: { colyseusRoom?: Room | null }): void {
     this.colyseusRoom = data.colyseusRoom ?? null;
   }
@@ -72,6 +81,8 @@ export class GameScene extends Phaser.Scene {
 
     const puckY = PHASE_1_P1_SPAWN_Y - 20;
     this.puck = this.physics.add.sprite(PHASE_1_P1_SPAWN_X, puckY, 'puck');
+    this.player.setDepth(DEPTH_PLAYFIELD_ENTITIES);
+    this.puck.setDepth(DEPTH_PLAYFIELD_ENTITIES);
     this.puck.setCollideWorldBounds(false);
     const pkBody = this.puck.body as Phaser.Physics.Arcade.Body;
     pkBody.setDrag(PUCK_DRAG);
@@ -94,10 +105,12 @@ export class GameScene extends Phaser.Scene {
     // Defensive frame: bottom of world to centre line + CAMERA_ABOVE_CENTRE_PX; scroll when play crosses up.
     cam.centerOn(CENTRE_X, this.camSmoothY);
 
-    this.playerOffscreenPointer = this.add.graphics().setDepth(200);
+    this.playerOffscreenPointer = this.add.graphics().setDepth(DEPTH_PLAYER_OFFSCREEN_POINTER);
 
     registerP1Keyboard(this);
     attachScaleDebugOverlay(this);
+
+    addFullRinkBackdrop(this);
   }
 
   private tryPickupPuck(): void {

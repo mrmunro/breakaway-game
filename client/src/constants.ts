@@ -78,17 +78,19 @@ export const OPP_BLUE_LINE_Y = 213;
 export const PLAYER_BLUE_LINE_Y = 641;
 export const CENTRE_ICE_Y = (OPP_BLUE_LINE_Y + PLAYER_BLUE_LINE_Y) / 2;
 
-/** Net depth along Y from back (boards) to mouth (open face toward ice). */
-export const GOAL_DEPTH = 30;
+/** Net depth along Y from back (boards) to mouth (open face toward ice). Tuned vs rink art. */
+export const GOAL_DEPTH = 15;
 /** Distance from goal mouth Y to crease apex Y (along ice axis). */
 export const CREASE_OFFSET_FROM_MOUTH_Y = 74;
 
-/** Top goal: back of frame toward boards (small Y); mouth toward main ice (+Y). */
-export const OPP_GOAL_BACK_Y = WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX;
-export const OPP_GOAL_MOUTH_Y = OPP_GOAL_BACK_Y + GOAL_DEPTH;
-/** Bottom goal: back toward boards (large Y); mouth toward main ice (−Y). */
-export const PLAYER_GOAL_BACK_Y = WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX;
-export const PLAYER_GOAL_MOUTH_Y = PLAYER_GOAL_BACK_Y - GOAL_DEPTH;
+/**
+ * Top goal: mouth plane sits on the former back-of-frame line (aligns with art); back is deeper into
+ * the end boards. Bottom goal: same (mouth at old back Y, back toward bottom boards).
+ */
+export const OPP_GOAL_MOUTH_Y = WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX;
+export const OPP_GOAL_BACK_Y = OPP_GOAL_MOUTH_Y - GOAL_DEPTH;
+export const PLAYER_GOAL_MOUTH_Y = WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX;
+export const PLAYER_GOAL_BACK_Y = PLAYER_GOAL_MOUTH_Y + GOAL_DEPTH;
 export const OPP_CREASE_Y = OPP_GOAL_MOUTH_Y + CREASE_OFFSET_FROM_MOUTH_Y;
 export const PLAYER_CREASE_Y = PLAYER_GOAL_MOUTH_Y - CREASE_OFFSET_FROM_MOUTH_Y;
 /** Scoring plane at player end — same as mouth Y (top-down). */
@@ -116,20 +118,26 @@ export const RINK_ART_SIZE = { w: RINK_WIDTH, h: CANVAS_HEIGHT } as const;
  */
 export const GAME_CANVAS_SIZE = { w: CANVAS_WIDTH, h: CANVAS_HEIGHT } as const;
 
+/**
+ * Display order (world space): physics + hidden colliders default depth 0 → rink bitmap →
+ * off-screen pointer → player / puck. Keeps the rink image above vector overlays if any.
+ */
+export const DEPTH_RINK_ART = 100;
+export const DEPTH_PLAYER_OFFSCREEN_POINTER = 450;
+export const DEPTH_PLAYFIELD_ENTITIES = 500;
+
 /** Horizontal centre of world and centred rink. */
 export const CENTRE_X = CANVAS_WIDTH / 2;
 export const CAMERA_DEFENSIVE_VIEW_CENTER_Y =
   (CAMERA_DEFENSIVE_VIEW_TOP_Y + CANVAS_HEIGHT) / 2;
 export const CAMERA_FOLLOW_SMOOTH = 10;
-/** Off-screen player pointer (world-space triangle at view edge). */
+/** Off-screen player pointer (world-space triangle at view edge). Depth: `DEPTH_PLAYER_OFFSCREEN_POINTER`. */
 export const PLAYER_OFFSCREEN_POINTER_SIZE_PX = 12;
 export const PLAYER_OFFSCREEN_POINTER_COLOR = 0x4488ff;
 export const PLAYER_OFFSCREEN_POINTER_MARGIN_PX = 8;
 
 /** Fixed Y — between opposition mouth and crease (see NETMINDER tuning in docs/CONSTANTS.md). */
 export const NETMINDER_Y = (OPP_GOAL_MOUTH_Y + OPP_CREASE_Y) / 2;
-export const NETMINDER_X_MIN = 175 + RINK_OFFSET_X;
-export const NETMINDER_X_MAX = 305 + RINK_OFFSET_X;
 export const NETMINDER_SPEED = 220;
 export const NETMINDER_REACTION_LERP = 0.06;
 
@@ -193,13 +201,23 @@ export const PARTICLE_THROTTLE_LOW = 6;
 export const DEBUG_SCALE_OVERLAY = true;
 export const PLAYING_WIDTH = 448;
 
-export const GOAL_MOUTH_WIDTH = 100;
+/** Tunable vs rink art — further −10% from 51 px (crease alignment). */
+export const GOAL_MOUTH_WIDTH = 46;
 export const GOAL_POST_WIDTH = 8;
 export const GOAL_CROSSBAR_HEIGHT = 8;
 /** Mouth overlap strip height (docs/rink.md). */
 export const GOAL_MOUTH_ZONE_HEIGHT = 4;
 /** Back-of-net rebound surface height (docs/rink.md). */
 export const GOAL_BACK_NET_HEIGHT = 4;
+
+/** Post centres: rink centre 240 + `RINK_OFFSET_X` → `CENTRE_X` (docs/rink.md spacing). */
+export const POST_LEFT_CX = CENTRE_X - GOAL_MOUTH_WIDTH / 2 - GOAL_POST_WIDTH;
+export const POST_RIGHT_CX = CENTRE_X + GOAL_MOUTH_WIDTH / 2 + GOAL_POST_WIDTH;
+
+/** Lateral limits — just inside post faces (see NETMINDER tuning in docs/CONSTANTS.md). */
+export const NETMINDER_X_MIN = POST_LEFT_CX - 7;
+export const NETMINDER_X_MAX = POST_RIGHT_CX + 7;
+
 export const CREASE_RADIUS = 54;
 
 /** Rink corners — docs/rink.md, docs/CONSTANTS.md (Rink Corners). */
@@ -237,9 +255,6 @@ export const WALL_SIDE_END_Y = 738;
 export const WALL_LEFT_INNER_X = 16 + RINK_OFFSET_X;
 export const WALL_RIGHT_INNER_X = 464 + RINK_OFFSET_X;
 
-export const POST_LEFT_CX = 182 + RINK_OFFSET_X;
-export const POST_RIGHT_CX = 298 + RINK_OFFSET_X;
-
 export const TRACK1_X = 352 + RINK_OFFSET_X;
 export const TRACK1_START_Y = 846;
 export const TRACK1_END_Y = 648;
@@ -260,7 +275,7 @@ export const TRACK_AI_LERP = 0.05;
 export const TRACK3_START_X = 128 + RINK_OFFSET_X;
 export const TRACK3_START_Y = 220;
 export const TRACK3_CURVE_START_Y = OPP_GOAL_MOUTH_Y;
-export const TRACK3_CP_X = 182 + RINK_OFFSET_X;
+export const TRACK3_CP_X = POST_LEFT_CX;
 export const TRACK3_CP_Y = OPP_GOAL_MOUTH_Y;
 export const TRACK3_END_X = CENTRE_X;
 export const TRACK3_END_Y = 12;
@@ -363,8 +378,8 @@ export const SCORE_ZONE_CLEAR_DEDUCTION = -500;
 export const SCORE_WAVE_CLEAR_BONUS_P1 = 500;
 export const SCORE_WAVE_CLEAR_BONUS_P2 = 750;
 
-export const PLAYER1_SPRITE_SIZE = 28;
-export const PLAYER1_BODY_SIZE = 24;
+export const PLAYER1_SPRITE_SIZE = 24;
+export const PLAYER1_BODY_SIZE = 20;
 /** Arcade circle body radius — matches puck style; diameter = PLAYER1_BODY_SIZE. */
 export const PLAYER1_BODY_RADIUS = PLAYER1_BODY_SIZE / 2;
 export const OPP_SPRITE_SIZE = 24;

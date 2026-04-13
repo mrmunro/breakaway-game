@@ -124,7 +124,7 @@ export function getStraightBoardRects(): [AxisRect, AxisRect, AxisRect, AxisRect
   return [top, bottom, left, right];
 }
 
-/** Crossbar spans outer post faces: 100 + 8 + 8 (rink.md). */
+/** Crossbar spans outer post faces: `GOAL_MOUTH_WIDTH` + 2×`GOAL_POST_WIDTH` (rink.md). */
 export const CROSSBAR_SPAN = GOAL_MOUTH_WIDTH + 2 * GOAL_POST_WIDTH;
 
 export function getPlayingInnerEdges(): { left: number; right: number } {

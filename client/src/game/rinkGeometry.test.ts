@@ -10,7 +10,6 @@ import {
 } from './rinkGeometry';
 import {
   BOARD_THICKNESS,
-  CANVAS_WIDTH,
   CENTRE_X,
   CORNER_BL_X,
   CORNER_BL_Y,
@@ -36,7 +35,6 @@ import {
   PLAYER_GOAL_MOUTH_Y,
   POST_LEFT_CX,
   POST_RIGHT_CX,
-  RINK_WIDTH,
   WALL_BOTTOM_INNER_Y,
   WALL_LEFT_INNER_X,
   WALL_RIGHT_INNER_X,
@@ -47,14 +45,13 @@ import {
  * docs/rink.md — Goal Structure + Goal Bodies tables (authoritative).
  */
 describe('rinkGeometry', () => {
-  it('crossbar span equals mouth width plus two post widths (116 px)', () => {
+  it('crossbar span equals mouth width plus two post widths', () => {
     expect(CROSSBAR_SPAN).toBe(GOAL_MOUTH_WIDTH + 2 * GOAL_POST_WIDTH);
-    expect(CROSSBAR_SPAN).toBe(116);
   });
 
-  it('post anchor X matches rink.md (inner channel), shifted with RINK_OFFSET_X', () => {
-    expect(POST_LEFT_CX).toBe(182 + (CANVAS_WIDTH - RINK_WIDTH) / 2);
-    expect(POST_RIGHT_CX).toBe(298 + (CANVAS_WIDTH - RINK_WIDTH) / 2);
+  it('post anchor X matches centre + mouth width (derived from CENTRE_X)', () => {
+    expect(POST_LEFT_CX).toBe(CENTRE_X - GOAL_MOUTH_WIDTH / 2 - GOAL_POST_WIDTH);
+    expect(POST_RIGHT_CX).toBe(CENTRE_X + GOAL_MOUTH_WIDTH / 2 + GOAL_POST_WIDTH);
   });
 
   it('playing inner edges match board thickness', () => {

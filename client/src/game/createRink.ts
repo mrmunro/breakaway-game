@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import {
   BOARD_THICKNESS,
+  DEPTH_RINK_ART,
   CORNER_OBSTACLE_RADIUS,
   CORNER_RADIUS,
   CENTRE_ICE_Y,
@@ -10,7 +11,10 @@ import {
   OPP_GOAL_MOUTH_Y,
   PLAYER_BLUE_LINE_Y,
   PLAYER_GOAL_MOUTH_Y,
+  RINK_ART_SIZE,
+  RINK_OFFSET_X,
 } from '../constants';
+import { FULL_RINK_TEXTURE_KEY } from './rinkBackgroundAsset';
 import type { AxisRect } from './rinkGeometry';
 import {
   CORNER_ARC_CENTRES,
@@ -29,7 +33,8 @@ export type RinkHandles = {
   playerMouthZone: Phaser.GameObjects.Zone;
 };
 
-const ICE_BG = 0x1a2a3a;
+/** Letterbox behind scaled canvas when `full_rink_bg` does not cover (rare). */
+const ICE_BG = 0x0a0a0a;
 
 function addStaticSprite(
   scene: Phaser.Scene,
@@ -56,6 +61,7 @@ function createCornerObstacles(scene: Phaser.Scene, group: Phaser.Physics.Arcade
     const peg = scene.physics.add.staticImage(p.x, p.y, 'corner_peg');
     peg.setOrigin(0.5);
     peg.setDisplaySize(16, 16);
+    peg.setAlpha(0);
     peg.setCircle(CORNER_OBSTACLE_RADIUS);
     peg.refreshBody();
     group.add(peg);
@@ -66,6 +72,7 @@ export function createBoardStatics(scene: Phaser.Scene): Phaser.Physics.Arcade.S
   const g = scene.physics.add.staticGroup();
   for (const r of getStraightBoardRects()) {
     const rect = scene.add.rectangle(r.cx, r.cy, r.w, r.h, 0xffffff);
+    rect.setAlpha(0);
     scene.physics.add.existing(rect, true);
     g.add(rect);
   }
@@ -115,10 +122,17 @@ function drawOpenGoalFrameTopDown(
 
 /**
  * Blue lines, centre line, yellow goal frame (open mouth), crease arcs (rink.md).
+ * When `skipBoardCornerFills` is true, the white quarter-annulus board corners are omitted so a
+ * bitmap rink background is not covered (see docs/rink-art-assets.md).
  */
-export function drawRinkMarkings(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
+export function drawRinkMarkings(
+  scene: Phaser.Scene,
+  options?: { skipBoardCornerFills?: boolean },
+): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
-  drawRinkCorners(g);
+  if (!options?.skipBoardCornerFills) {
+    drawRinkCorners(g);
+  }
 
   const { left, right } = getPlayingInnerEdges();
 
@@ -164,6 +178,25 @@ function drawCreaseArc(
   }
 }
 
+/**
+ * Rink-only background (Option A, docs/rink-art-assets.md): 480×854 logical px, centred in the
+ * wider world at `RINK_OFFSET_X`. Source art is landscape; rotate 90° then scale so the axis-aligned
+ * footprint matches portrait `RINK_ART_SIZE` (swap w/h before rotation so the rotated AABB is w×h).
+ *
+ * Call once from GameScene after the rest of the scene is set up so the texture is on the display list
+ * above physics/collider visuals (depth 0) and below player/puck (`DEPTH_PLAYFIELD_ENTITIES`).
+ */
+export function addFullRinkBackdrop(scene: Phaser.Scene): void {
+  const cx = RINK_OFFSET_X + RINK_ART_SIZE.w / 2;
+  const cy = RINK_ART_SIZE.h / 2;
+  const bg = scene.add.image(cx, cy, FULL_RINK_TEXTURE_KEY);
+  bg.setOrigin(0.5, 0.5);
+  bg.setDisplaySize(RINK_ART_SIZE.h, RINK_ART_SIZE.w);
+  bg.setAngle(90);
+  bg.setDepth(DEPTH_RINK_ART);
+  bg.setScrollFactor(1, 1);
+}
+
 export function createGoalAssembly(
   scene: Phaser.Scene,
   goalStatics: Phaser.Physics.Arcade.StaticGroup,
@@ -190,11 +223,21 @@ export function createGoalAssembly(
 export function createRink(scene: Phaser.Scene): RinkHandles {
   scene.cameras.main.setBackgroundColor(ICE_BG);
 
+  const hasRinkBg = scene.textures.exists(FULL_RINK_TEXTURE_KEY);
+
   const boardStatics = createBoardStatics(scene);
   const goalStatics = scene.physics.add.staticGroup();
   const { oppositionMouthZone, playerMouthZone } = createGoalAssembly(scene, goalStatics);
 
-  drawRinkMarkings(scene);
+  if (!hasRinkBg) {
+    drawRinkMarkings(scene);
+  } else {
+    for (const obj of goalStatics.getChildren()) {
+      if (obj instanceof Phaser.GameObjects.Sprite) {
+        obj.setAlpha(0);
+      }
+    }
+  }
 
   return {
     boardStatics,
