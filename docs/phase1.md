@@ -3,7 +3,7 @@
 # Also load: ARCHITECTURE.md (coordinate system, FSM), controls.md (checking trigger), CONSTANTS.md, rink.md (track definitions)
 
 ## Overview
-- Single-end ice. Defensive zone only. Player's goal at the bottom of screen (y=828).
+- Single-end ice. Defensive zone only. Player's goal at the bottom of screen (`PLAYER_GOAL_MOUTH_Y`, y=768).
 - Opposition attacks from top of screen (y=0) downward toward player's goal.
 - Player 1 plays bottom-to-top (W/↑ = toward opposition). Coordinate system never changes.
 - Blue line at y=213 — near the top of the canvas. Opponents enter the zone by crossing this line downward.

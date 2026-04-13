@@ -1,12 +1,15 @@
 # Breakaway — Rink Dimensions & Coordinate Map
 # Feed this file when building GameScene, creating goals, placing blue lines, or positioning entities.
 # Also load: ARCHITECTURE.md (coordinate system invariants)
+# Background / net art sizes: [rink-art-assets.md](rink-art-assets.md)
 
 ## Canvas & Playing Area
 | Dimension | Value | Notes |
 |---|---|---|
-| Logical canvas width | 480 px | Fixed — never changes across devices |
-| Logical canvas height | 854 px | 9:16 aspect ratio |
+| Rink layout width (`RINK_WIDTH`) | 480 px | Ice/board **x** coordinates in this doc use **0..480** (fixed). |
+| Phaser game width (`CANVAS_WIDTH`) | (computed) | **Wider** than 480 — horizontal padding for defensive `CAMERA_ZOOM`. See `GAME_CANVAS_SIZE` in `constants.ts`. |
+| Game height (`CANVAS_HEIGHT`) | 854 px | 9:16; **y** is always **0..854** in logical space. |
+| Rink horizontal offset (`RINK_OFFSET_X`) | `(CANVAS_WIDTH − 480) / 2` | World **x** = rink **x** + this when placing the 480 px-wide slice. |
 | Board thickness | 16 px | Each side — left board x=0..16, right board x=464..480 |
 | Playing width | 448 px | x=16 to x=464 |
 | Centre x | 240 px | Goals and crease centred here |
@@ -120,22 +123,33 @@ scale: {
 - Use letterbox area for a static scoreboard/HUD panel — not dead space.
 - P1 on mobile and P2 on laptop see **identical game coordinates** — no cross-device fairness issue.
 
+## End zone / behind the net (top-down Y)
+
+Ice between the **inner end board** and the **back** of the goal frame is the “behind the net” strip (attacking from below, this is above the opposition goal). Its depth is **`BEHIND_NET_DEPTH_PX`** in `constants.ts` (default **40 px**). The **mouth** (open face toward centre ice) is **past** the net depth from the back:
+
+- `OPP_GOAL_BACK_Y` = `WALL_TOP_INNER_Y` + `BEHIND_NET_DEPTH_PX` (16 + 40 → **56**)
+- `OPP_GOAL_MOUTH_Y` = `OPP_GOAL_BACK_Y` + `GOAL_DEPTH` (**86**)
+- `PLAYER_GOAL_BACK_Y` = `WALL_BOTTOM_INNER_Y` − `BEHIND_NET_DEPTH_PX` (**798**)
+- `PLAYER_GOAL_MOUTH_Y` = `PLAYER_GOAL_BACK_Y` − `GOAL_DEPTH` (**768**)
+
+Blue lines (`OPP_BLUE_LINE_Y`, `PLAYER_BLUE_LINE_Y`) and `CENTRE_ICE_Y` stay fixed for layout continuity; crease apex Y uses `CREASE_OFFSET_FROM_MOUTH_Y` from each mouth.
+
 ## Full Ice Y-Coordinates (Phase 3 reference — authoritative)
 All Y positions are fixed canvas coordinates. Backgrounds are drawn to match these positions.
 
 ```
 y =   0  ── Top board (outer edge)
 y =  16  ── Top board (inner edge / playing area starts)
-y =  26  ── Opposition goal mouth — open face (puck crosses here = goal)
-y =  56  ── Back of opposition net (puck rebounds off this)
-y = 100  ── Opposition crease edge (semicircle, radius 54 px from y=26)
+y =  56  ── Back of opposition net / crossbar (toward boards)
+y =  86  ── Opposition goal mouth — open face toward ice (puck crosses here = goal)
+y = 160  ── Opposition crease edge (semicircle, radius 54 px from mouth y=86)
 y = 213  ── Opposition blue line
 y = 427  ── Centre ice / red line
 y = 641  ── Player blue line
-y = 754  ── Player crease edge (semicircle, radius 54 px from y=828)
-y = 798  ── Back of player net (puck rebounds off this)
-y = 828  ── Player goal mouth — open face (puck crosses here = goal)
-y = 838  ── Player goal line
+y = 694  ── Player crease edge (semicircle, radius 54 px from mouth y=768)
+y = 768  ── Player goal mouth — open face toward ice (puck crosses here = goal)
+y = 798  ── Back of player net / crossbar (toward boards)
+y = 838  ── Bottom inner board (goal line / boards)
 y = 854  ── Bottom board (outer edge)
 ```
 
@@ -144,18 +158,18 @@ The same Y coordinates apply in all phases. Only the **background image** change
 
 | Phase | Background image | Opposition goal | Blue line(s) | Player goal |
 |---|---|---|---|---|
-| Phase 1 — Defense | Defensive zone only (fills canvas) | Off-screen above (y=-26) | y=213 — near top of canvas | y=828 — near bottom |
-| Phase 2 — Attack | Offensive zone only (fills canvas) | y=26 — near top of canvas | y=641 — **near bottom of canvas** | Off-screen below (y=880) |
-| Phase 3 — Full Ice | Full rink (fills canvas) | y=26 | y=213 and y=641 | y=828 |
+| Phase 1 — Defense | Defensive zone only (fills canvas) | Off-screen above (y&lt;0) | y=213 — near top of canvas | y=768 — near bottom |
+| Phase 2 — Attack | Offensive zone only (fills canvas) | y=86 — near top of canvas | y=641 — **near bottom of canvas** | Off-screen below (y&gt;838) |
+| Phase 3 — Full Ice | Full rink (fills canvas) | y=86 | y=213 and y=641 | y=768 |
 
 **Phase 2 blue line is near the bottom of the screen.** Player 1 always plays bottom-to-top; in Phase 2 they enter the offensive zone by crossing y=641 from below. The blue line at y=641 is the last thing they pass before attacking.
 
 ## Goal Structure
-Both goals are identical in size. Opposition goal opens downward (toward player); player goal opens upward (toward opponents).
+Both goals are identical in size. The **mouth** (open face) faces **toward centre ice**; the **back** of the frame (crossbar, back net) faces **toward the end boards**. Opposition: mouth has **larger** Y than back; player: mouth has **smaller** Y than back.
 
 ```
 Goal mouth width:    100 px    (opening between inner faces of posts)
-Goal depth:           30 px    (net depth, from mouth to back net)
+Goal depth:           30 px    (net depth, from back of frame to mouth)
 Post width:            8 px
 Post depth:           30 px    (same as goal depth)
 Crossbar height:       8 px
@@ -163,24 +177,36 @@ Goal centred at:     x=240
 Crease radius:        54 px    (semicircle in front of goal mouth)
 ```
 
+### Top-down interpretation (2D)
+
+The game is **strictly top-down** — there is no separate vertical “height” axis for the puck. In plan view:
+
+- **Mouth** — The **scoring line**: a thin strip (`GOAL_MOUTH_ZONE_HEIGHT`) at the open face. Overlap-only (no solid collider); puck crosses here for `GOAL_SCORED` / `LIFE_LOST`.
+- **Posts** — **Side** boundaries of the opening (full `GOAL_DEPTH` along Y between mouth and back). They deflect the puck laterally; they do not sit on the mouth line blocking the crease.
+- **Crossbar** — The **back** boundary of the frame in Y (parallel to the mouth line), at **back-of-net** Y. Colliders and yellow markings sit at `OPP_GOAL_BACK_Y` / `PLAYER_GOAL_BACK_Y` only — they must **not** block the mouth strip.
+- **Back net** — Rebound surface at the same Y as the crossbar, **inside** the frame.
+- **Interior** — The rectangle along Y between **back** (boards) and **mouth** (ice) where the puck may settle after entry.
+
+**Arcade audit:** Crossbar and back-net bodies use **thin** height at **back** Y only. If angled shots “snag” on posts, tune `GOAL_POST_WIDTH` or (advanced) shorten post physics height toward the mouth — see `getOppositionGoalGeometry` in `rinkGeometry.ts`.
+
 ### Opposition Goal Bodies (static Arcade Physics)
 ```
-Left post:   x=182, y=26,  w=8,   h=30   (outer left face at x=178)
-Right post:  x=298, y=26,  w=8,   h=30   (outer right face at x=302)
+Left post:   x=182, cy=71,  w=8,   h=30   (centre Y; spans back y=56 to mouth y=86)
+Right post:  x=298, cy=71,  w=8,   h=30   (outer right face at x=302)
 Crossbar:    x=240, y=56,  w=116, h=8    (spans outer faces of both posts, at back of net)
 Back net:    x=240, y=56,  w=100, h=4    (puck rebound surface — inside the net)
-Mouth zone:  x=240, y=26,  w=100, h=4    (overlap trigger only — no physics body)
+Mouth zone:  x=240, y=86,  w=100, h=4    (overlap trigger only — no physics body)
 ```
 The mouth zone has no physics collider. Pucks pass through freely; the overlap callback fires `GOAL_SCORED`.
 
 ### Player Goal Bodies (static Arcade Physics)
 Mirror of opposition goal, reflected vertically:
 ```
-Left post:   x=182, y=828, w=8,   h=30
-Right post:  x=298, y=828, w=8,   h=30
-Crossbar:    x=240, y=798, w=116, h=8    (at back of net, above mouth)
+Left post:   x=182, cy=783, w=8,   h=30   (centre Y; spans mouth y=768 to back y=798)
+Right post:  x=298, cy=783, w=8,   h=30
+Crossbar:    x=240, y=798, w=116, h=8    (at back of net, toward bottom boards)
 Back net:    x=240, y=798, w=100, h=4
-Mouth zone:  x=240, y=828, w=100, h=4    (overlap trigger — opposition goal = LIFE_LOST)
+Mouth zone:  x=240, y=768, w=100, h=4    (overlap trigger — opposition goal = LIFE_LOST)
 ```
 
 ### Goal Construction Helper
@@ -194,11 +220,12 @@ interface GoalConfig {
 function createGoal(scene: Phaser.Scene, cfg: GoalConfig): GoalBodies {
   const { centreX: cx, mouthY: my, facingDown: fd } = cfg;
   const NET_W   = 100, POST_W = 8, POST_H = 30, CROSS_H = 8;
-  const backY   = fd ? my + POST_H : my - POST_H;
+  // Opposition: mouth is south of back (toward ice). Player: mouth is north of back.
+  const backY   = fd ? my - POST_H : my + POST_H;
   const dir     = fd ? 1 : -1;
 
-  const leftPost  = scene.physics.add.staticSprite(cx - NET_W/2 - POST_W/2, my + dir * POST_H/2, 'post');
-  const rightPost = scene.physics.add.staticSprite(cx + NET_W/2 + POST_W/2, my + dir * POST_H/2, 'post');
+  const leftPost  = scene.physics.add.staticSprite(cx - NET_W/2 - POST_W/2, (my + backY) / 2, 'post');
+  const rightPost = scene.physics.add.staticSprite(cx + NET_W/2 + POST_W/2, (my + backY) / 2, 'post');
   const crossbar  = scene.physics.add.staticSprite(cx, backY, 'crossbar');
   const backNet   = scene.physics.add.staticSprite(cx, backY, 'back_net');
 
@@ -365,7 +392,7 @@ function drawTrack(scene: Phaser.Scene, path: Phaser.Curves.Path): void {
 
 ## Track Layout — Phase 2 (Offensive Zone)
 
-Phase 2 has **3 tracks**: left winger, centre forward, right winger. With Player 1 on the ice this gives 4 attackers. All three tracks operate in the offensive zone (y=26–y=213). Track numbering continues from Phase 1 (Phase 1 = tracks 1–2; Phase 2 = tracks 3–5) for consistent P2 key bindings.
+Phase 2 has **3 tracks**: left winger, centre forward, right winger. With Player 1 on the ice this gives 4 attackers. All three tracks operate in the offensive zone (y=`OPP_GOAL_MOUTH_Y`–y=`OPP_BLUE_LINE_Y`, currently **86–213**). Track numbering continues from Phase 1 (Phase 1 = tracks 1–2; Phase 2 = tracks 3–5) for consistent P2 key bindings.
 
 **P2 key bindings in Phase 2:** keys 1/2/3 select Track 3/Track 4/Track 5 respectively (remapped from Phase 1 layout).
 
@@ -377,19 +404,19 @@ Phase 2 has **3 tracks**: left winger, centre forward, right winger. With Player
 |---|---|
 | Base X | `128` px (same left-channel position as Phase 1 Track 2) |
 | Start | `(128, 220)` — just below opposition blue line (y=213) |
-| Straight section | `(128, 220)` → `(128, 26)` — runs the full left channel to goal mouth level |
-| Curve section | `(128, 26)` → `(240, 12)` — sweeps rightward around the left post, ending behind the goal |
+| Straight section | `(128, 220)` → `(128, 86)` — runs the full left channel to goal mouth level |
+| Curve section | `(128, 86)` → `(240, 12)` — sweeps rightward around the left post, ending behind the goal |
 | End | `(240, 12)` — **directly behind the goal, centred** — this is the **Office Hours position** |
 | Shape | Straight then rightward curve around left post |
 
-The curve goes around the left goalpost (outer face x=182, y=26) and ends between the back of the net and the top board, centred behind the goal mouth. When `t=1.0` the teammate is in the "office" position and Office Hours triggers automatically.
+The curve goes around the left goalpost (outer face x=182, y=`OPP_GOAL_MOUTH_Y`) and ends between the back of the net and the top board, centred behind the goal mouth. When `t=1.0` the teammate is in the "office" position and Office Hours triggers automatically.
 
 ```typescript
 const track3 = new Phaser.Curves.Path(128, 220);
-track3.lineTo(128, 26);                          // straight down left channel to goal line
-track3.quadraticBezierTo(240, 12, 182, 26);     // curve around left post to behind goal
+track3.lineTo(128, 86);                          // straight down left channel to goal line
+track3.quadraticBezierTo(240, 12, 182, 86);     // curve around left post to behind goal
 // quadraticBezierTo(endX, endY, cpX, cpY)
-// Control point at the left post (182, 26) — pulls curve around the post
+// Control point at the left post (182, OPP_GOAL_MOUTH_Y) — pulls curve around the post
 ```
 
 **Office Hours trigger:** when `track3.t >= 0.98` (teammate is effectively at `t=1`), `bonusActive` flag is checked and Office Hours fires if clear.
@@ -402,14 +429,14 @@ track3.quadraticBezierTo(240, 12, 182, 26);     // curve around left post to beh
 |---|---|
 | Fixed X | `240` px (goal centre line) |
 | Start | `(240, 213)` — at opposition blue line |
-| End | `(240, 115)` — just outside the opposition crease (crease edge y=100) |
+| End | `(240, 175)` — just outside the opposition crease (`OPP_CREASE_Y` + 15 px) |
 | Shape | **Straight** — purely vertical down the slot |
 
 The slot is the highest-percentage scoring position. The centre forward disrupts defensive formations and deflects cross-ice passes. They do not go behind the goal — stopping in front of the crease maximises deflection and rebound opportunities.
 
 ```typescript
 const track4 = new Phaser.Curves.Path(240, 213);
-track4.lineTo(240, 115);  // straight down the slot
+track4.lineTo(240, 175);  // straight down the slot
 ```
 
 ---
@@ -441,7 +468,7 @@ track5.quadraticBezierTo(330, 12, 352, 12);     // slight leftward curve past go
 | Track | Role | Start | End | Office Hours? |
 |---|---|---|---|---|
 | Track 3 | Left Winger | (128, 220) | (240, 12) | **Yes** — t=1 is behind goal, centre |
-| Track 4 | Centre Forward | (240, 213) | (240, 115) | No — stops in front of crease |
+| Track 4 | Centre Forward | (240, 213) | (240, 175) | No — stops in front of crease |
 | Track 5 | Right Winger | (352, 220) | (330, 12) | No — right corner behind goal |
 
 **Passing lanes created by this layout:**
@@ -510,8 +537,8 @@ Identical to Phase 2. No changes.
 
 ```typescript
 const track3_p3 = new Phaser.Curves.Path(128, 220);
-track3_p3.lineTo(128, 26);
-track3_p3.quadraticBezierTo(240, 12, 182, 26);  // curve around left post to office position
+track3_p3.lineTo(128, 86);
+track3_p3.quadraticBezierTo(240, 12, 182, 86);  // curve around left post to office position
 ```
 
 ---
@@ -545,7 +572,7 @@ The two Phase 2 `lineTo` segments collapse into one because both run at x=352 �
 | Track 3 | (128, 220) | (240, 12) | Left channel → goal mouth → curve behind goal (Office Hours) |
 | Track 5 | (352, 641) | (330, 12) | Right channel full length → slight curve behind goal |
 
-**Player 1 role in Phase 3:** free-moving centre forward. Covers the slot (y≈100–213, x≈190–290) and the neutral zone transitions that Track 4 previously handled.
+**Player 1 role in Phase 3:** free-moving centre forward. Covers the slot (y≈`OPP_CREASE_Y`–213, x≈190–290) and the neutral zone transitions that Track 4 previously handled.
 
 ---
 

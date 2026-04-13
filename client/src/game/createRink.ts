@@ -6,12 +6,9 @@ import {
   CENTRE_ICE_Y,
   CENTRE_X,
   CREASE_RADIUS,
-  GOAL_DEPTH,
-  GOAL_MOUTH_WIDTH,
   OPP_BLUE_LINE_Y,
   OPP_GOAL_MOUTH_Y,
   PLAYER_BLUE_LINE_Y,
-  PLAYER_GOAL_BACK_Y,
   PLAYER_GOAL_MOUTH_Y,
 } from '../constants';
 import type { AxisRect } from './rinkGeometry';
@@ -97,7 +94,27 @@ function drawRinkCorners(g: Phaser.GameObjects.Graphics): void {
 }
 
 /**
- * Blue lines, centre line, optional yellow goal outlines, crease arcs (rink.md).
+ * Draws the U-shaped frame (posts + back crossbar line) without stroking the mouth edge toward
+ * the ice — mouth stays visually open (Task B / docs/rink.md top-down semantics).
+ */
+function drawOpenGoalFrameTopDown(
+  g: Phaser.GameObjects.Graphics,
+  mouthY: number,
+  backY: number,
+  crossbar: { cx: number; w: number },
+): void {
+  const half = crossbar.w / 2;
+  const xL = crossbar.cx - half;
+  const xR = crossbar.cx + half;
+  const yTop = Math.min(mouthY, backY);
+  const yBot = Math.max(mouthY, backY);
+  g.lineBetween(xL, yTop, xL, yBot);
+  g.lineBetween(xR, yTop, xR, yBot);
+  g.lineBetween(xL, backY, xR, backY);
+}
+
+/**
+ * Blue lines, centre line, yellow goal frame (open mouth), crease arcs (rink.md).
  */
 export function drawRinkMarkings(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
@@ -106,9 +123,10 @@ export function drawRinkMarkings(scene: Phaser.Scene): Phaser.GameObjects.Graphi
   const { left, right } = getPlayingInnerEdges();
 
   g.lineStyle(2, 0xffff00, 0.85);
-  const halfW = GOAL_MOUTH_WIDTH / 2;
-  g.strokeRect(CENTRE_X - halfW, OPP_GOAL_MOUTH_Y, GOAL_MOUTH_WIDTH, GOAL_DEPTH);
-  g.strokeRect(CENTRE_X - halfW, PLAYER_GOAL_BACK_Y, GOAL_MOUTH_WIDTH, GOAL_DEPTH);
+  const opp = getOppositionGoalGeometry();
+  const pl = getPlayerGoalGeometry();
+  drawOpenGoalFrameTopDown(g, OPP_GOAL_MOUTH_Y, opp.crossbar.cy, opp.crossbar);
+  drawOpenGoalFrameTopDown(g, PLAYER_GOAL_MOUTH_Y, pl.crossbar.cy, pl.crossbar);
 
   g.lineStyle(2, 0x4488ff, 1);
   g.lineBetween(left, OPP_BLUE_LINE_Y, right, OPP_BLUE_LINE_Y);

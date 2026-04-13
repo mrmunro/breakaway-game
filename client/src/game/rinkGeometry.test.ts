@@ -67,15 +67,16 @@ describe('rinkGeometry', () => {
   describe('opposition goal', () => {
     it('matches rink.md body table (sizes and centres)', () => {
       const g = getOppositionGoalGeometry();
+      const postCy = (OPP_GOAL_BACK_Y + OPP_GOAL_MOUTH_Y) / 2;
       expect(g.leftPost).toEqual({
         cx: POST_LEFT_CX,
-        cy: OPP_GOAL_MOUTH_Y + GOAL_DEPTH / 2,
+        cy: postCy,
         w: GOAL_POST_WIDTH,
         h: GOAL_DEPTH,
       });
       expect(g.rightPost).toEqual({
         cx: POST_RIGHT_CX,
-        cy: OPP_GOAL_MOUTH_Y + GOAL_DEPTH / 2,
+        cy: postCy,
         w: GOAL_POST_WIDTH,
         h: GOAL_DEPTH,
       });

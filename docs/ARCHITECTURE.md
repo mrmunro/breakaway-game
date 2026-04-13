@@ -72,9 +72,9 @@ Player 1 ALWAYS plays bottom-to-top. W/↑ = "toward opposition goal" in every p
 
 | Phase | Background | Player's goal | Opposition goal | Blue line(s) visible | Blue line Y |
 |---|---|---|---|---|---|
-| Phase 1 — Defense | Defensive zone only | y=828 (bottom) | Off-screen above | 1 — near top of canvas | y=213 |
-| Phase 2 — Attack | Offensive zone only | Off-screen below | y=26 (top) | 1 — **near bottom of canvas** | y=641 |
-| Phase 3 — Full Ice | Full rink | y=828 (bottom) | y=26 (top) | 2 | y=213 and y=641 |
+| Phase 1 — Defense | Defensive zone only | y=768 (bottom) | Off-screen above | 1 — near top of canvas | y=213 |
+| Phase 2 — Attack | Offensive zone only | Off-screen below | y=86 (top) | 1 — **near bottom of canvas** | y=641 |
+| Phase 3 — Full Ice | Full rink | y=768 (bottom) | y=86 (top) | 2 | y=213 and y=641 |
 
 **Phase 2 blue line is near the bottom of the screen.** Player 1 enters from below crossing y=641 and attacks upward. This is consistent with the fixed coordinate system — y=641 is always the player-side blue line regardless of phase.
 
