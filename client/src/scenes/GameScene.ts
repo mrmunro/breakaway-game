@@ -4,6 +4,11 @@ import { addFullRinkBackdrop, createRink, type RinkHandles } from '../game/creat
 import { FULL_RINK_TEXTURE_KEY, fullRinkBgUrl } from '../game/rinkBackgroundAsset';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import {
+  createPhase1OppositionUmbrella,
+  updatePhase1OppositionUmbrella,
+  type Phase1OppositionUmbrellaHandles,
+} from '../game/phase1OppositionUmbrella';
+import {
   createPhase1TrackPaths,
   createPhase1TrackTeammates,
   tryP1Flipper,
@@ -59,6 +64,8 @@ export class GameScene extends Phaser.Scene {
   /** Rising edge for `inputState.p1.flipperPressed` (touch / DOM flipper button). */
   private prevFlipperInput = false;
   private phase1Tracks!: Phase1TracksHandles;
+  /** Phase 1 wave 0 — Umbrella outfield AI (no checking / possession yet). */
+  private phase1Opposition!: Phase1OppositionUmbrellaHandles;
   /** Smoothed vertical camera centre; X fixed at CENTRE_X; follows puck Y. */
   private camSmoothY = (PHASE_1_P1_SPAWN_Y + (PHASE_1_P1_SPAWN_Y - 20)) / 2;
   /** World-space graphics: blue triangle at view edge when player is off-screen. */
@@ -115,6 +122,22 @@ export class GameScene extends Phaser.Scene {
       this.physics.add.collider(this.player, tm.sprite);
       this.physics.add.collider(this.puck, tm.sprite, undefined, () => !this.puckCarried, this);
     }
+
+    const teammateSprites = this.phase1Tracks.teammates.map((tm) => tm.sprite);
+    this.phase1Opposition = createPhase1OppositionUmbrella(
+      this,
+      this.rinkHandles,
+      teammateSprites,
+    );
+    this.physics.add.collider(this.player, this.phase1Opposition.group);
+    this.physics.add.collider(
+      this.puck,
+      this.phase1Opposition.group,
+      undefined,
+      () => !this.puckCarried,
+      this,
+    );
+    this.physics.add.collider(this.phase1Opposition.group, this.phase1Opposition.group);
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -197,6 +220,14 @@ export class GameScene extends Phaser.Scene {
     this.prevFlipperInput = inputState.p1.flipperPressed;
     const flipperEdge = keyboardFlip || touchFlip;
     tryP1Flipper(this, this.phase1Tracks.teammates, puckBody, this.puckCarried, flipperEdge);
+
+    updatePhase1OppositionUmbrella(
+      this.phase1Opposition,
+      body.center.x,
+      body.center.y,
+      puckBody.center.x,
+      puckBody.center.y,
+    );
 
     this.updateCameraFollow(delta);
     this.updatePlayerOffscreenPointer();

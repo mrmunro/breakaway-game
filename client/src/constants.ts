@@ -61,6 +61,16 @@ export const PHASE_3_DURATION = 120000;
 export const PHASE_1_WAVES = 5;
 export const PHASE_2_WAVES = 5;
 
+/** Fixed wave order — see docs/phase1.md. */
+export const PHASE_1_FORMATIONS = [
+  'UMBRELLA',
+  'OVERLOAD',
+  'TRAP_131',
+  'UMBRELLA',
+  'OVERLOAD',
+] as const;
+export type Phase1FormationId = (typeof PHASE_1_FORMATIONS)[number];
+
 /** Logical world height (9:16). */
 export const CANVAS_HEIGHT = 854;
 export const BOARD_THICKNESS = 16;
@@ -398,3 +408,16 @@ export const PUCK_BODY_DIAMETER = 12;
 /** Phase 1 — defensive zone start (ARCHITECTURE.md). */
 export const PHASE_1_P1_SPAWN_X = CENTRE_X;
 export const PHASE_1_P1_SPAWN_Y = 750;
+
+/**
+ * Phase 1 wave 0 — Umbrella (attack toward P1 goal).
+ * Perimeter row: along **P1’s defensive-zone blue line** (`PLAYER_BLUE_LINE_Y`), inset **into** the zone (+Y).
+ */
+export const PHASE1_UMBRELLA_PERIM_INSET_PX = 12;
+export const PHASE1_UMBRELLA_PERIM_Y = PLAYER_BLUE_LINE_Y + PHASE1_UMBRELLA_PERIM_INSET_PX;
+/** Crease pair Y — `PLAYER_CREASE_Y` plus offset toward goal line (+Y). */
+export const PHASE1_UMBRELLA_CREASE_Y_OFFSET_PX = 0;
+export const PHASE1_UMBRELLA_CREASE_Y =
+  PLAYER_CREASE_Y + PHASE1_UMBRELLA_CREASE_Y_OFFSET_PX;
+/** Blend steering toward puck vs formation anchor (0..1). */
+export const PHASE1_UMBRELLA_PUCK_CHASE_WEIGHT = 0.62;
