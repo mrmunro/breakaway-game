@@ -104,6 +104,18 @@ export const RINK_WIDTH = 480;
 export const RINK_X_MARGIN_FRAC = 0.03;
 export const CANVAS_WIDTH = Math.ceil(RINK_WIDTH * CAMERA_ZOOM * (1 + RINK_X_MARGIN_FRAC));
 export const RINK_OFFSET_X = (CANVAS_WIDTH - RINK_WIDTH) / 2;
+
+/**
+ * Rink-space background art: same pixel size as the ice layout slice (x 0..`RINK_WIDTH` in rink docs).
+ * Place at world (`RINK_OFFSET_X`, 0) so it aligns with physics. See docs/rink-art-assets.md.
+ */
+export const RINK_ART_SIZE = { w: RINK_WIDTH, h: CANVAS_HEIGHT } as const;
+
+/**
+ * Full Phaser game canvas (`main.ts` width × height). Wider than `RINK_ART_SIZE.w` due to camera zoom padding.
+ */
+export const GAME_CANVAS_SIZE = { w: CANVAS_WIDTH, h: CANVAS_HEIGHT } as const;
+
 /** Horizontal centre of world and centred rink. */
 export const CENTRE_X = CANVAS_WIDTH / 2;
 export const CAMERA_DEFENSIVE_VIEW_CENTER_Y =

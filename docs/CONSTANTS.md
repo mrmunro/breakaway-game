@@ -172,8 +172,11 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 ## Rink Dimensions
 | Constant | Value | Notes |
 |---|---|---|
-| `CANVAS_WIDTH` | (computed) | Ice width `RINK_WIDTH` + horizontal padding — see `constants.ts` |
+| `CANVAS_WIDTH` | (computed) | Phaser game width — `RINK_WIDTH` × `CAMERA_ZOOM` × `(1 + RINK_X_MARGIN_FRAC)` |
 | `CANVAS_HEIGHT` | `854` | Logical pixels — 9:16 |
+| `RINK_OFFSET_X` | `(CANVAS_WIDTH − RINK_WIDTH) / 2` | World **x** offset for rink-space coordinates |
+| `RINK_ART_SIZE` | `{ w: 480, h: 854 }` | Rink-only background bitmap; place at (`RINK_OFFSET_X`, 0) |
+| `GAME_CANVAS_SIZE` | `{ w: CANVAS_WIDTH, h: 854 }` | Full Phaser canvas — see `main.ts` |
 | `BOARD_THICKNESS` | `16` | px each side |
 | `WALL_TOP_INNER_Y` | `16` | `BOARD_THICKNESS` — inner top board |
 | `WALL_BOTTOM_INNER_Y` | `838` | `CANVAS_HEIGHT - BOARD_THICKNESS` |

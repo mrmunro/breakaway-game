@@ -1,12 +1,15 @@
 # Breakaway — Rink Dimensions & Coordinate Map
 # Feed this file when building GameScene, creating goals, placing blue lines, or positioning entities.
 # Also load: ARCHITECTURE.md (coordinate system invariants)
+# Background / net art sizes: [rink-art-assets.md](rink-art-assets.md)
 
 ## Canvas & Playing Area
 | Dimension | Value | Notes |
 |---|---|---|
-| Logical canvas width | 480 px | Fixed — never changes across devices |
-| Logical canvas height | 854 px | 9:16 aspect ratio |
+| Rink layout width (`RINK_WIDTH`) | 480 px | Ice/board **x** coordinates in this doc use **0..480** (fixed). |
+| Phaser game width (`CANVAS_WIDTH`) | (computed) | **Wider** than 480 — horizontal padding for defensive `CAMERA_ZOOM`. See `GAME_CANVAS_SIZE` in `constants.ts`. |
+| Game height (`CANVAS_HEIGHT`) | 854 px | 9:16; **y** is always **0..854** in logical space. |
+| Rink horizontal offset (`RINK_OFFSET_X`) | `(CANVAS_WIDTH − 480) / 2` | World **x** = rink **x** + this when placing the 480 px-wide slice. |
 | Board thickness | 16 px | Each side — left board x=0..16, right board x=464..480 |
 | Playing width | 448 px | x=16 to x=464 |
 | Centre x | 240 px | Goals and crease centred here |
