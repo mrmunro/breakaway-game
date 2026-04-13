@@ -3,7 +3,7 @@ import { computePuckShotVelocity, shotSpeedFromCharge01 } from './shootPuck';
 import { CENTRE_X, MIN_SHOOT_SPEED, OPP_GOAL_MOUTH_Y, PUCK_SHOOT_SPEED_MAX } from '../constants';
 
 describe('computePuckShotVelocity', () => {
-  it('when stationary, aims toward goal at given shot speed', () => {
+  it('when stationary with no input and no shoot face, aims toward goal at given shot speed', () => {
     const r = computePuckShotVelocity({
       playerVx: 0,
       playerVy: 0,
@@ -13,11 +13,70 @@ describe('computePuckShotVelocity', () => {
       goalY: OPP_GOAL_MOUTH_Y,
       duringBreakaway: false,
       shotSpeedPx: 500,
+      moveInputX: 0,
+      moveInputY: 0,
+      shootFaceX: 0,
+      shootFaceY: 0,
     });
     expect(r).not.toBeNull();
     const mag = Math.hypot(r!.vx, r!.vy);
     expect(mag).toBeCloseTo(500, 5);
     expect(r!.vy).toBeLessThan(0);
+  });
+
+  it('when stationary with no input, uses last carry facing before goal aim', () => {
+    const r = computePuckShotVelocity({
+      playerVx: 0,
+      playerVy: 0,
+      playerCx: CENTRE_X,
+      playerCy: 750,
+      goalX: CENTRE_X,
+      goalY: OPP_GOAL_MOUTH_Y,
+      duringBreakaway: false,
+      shotSpeedPx: 500,
+      moveInputX: 0,
+      moveInputY: 0,
+      shootFaceX: 0,
+      shootFaceY: 1,
+    });
+    expect(r).not.toBeNull();
+    expect(r!.vy).toBeCloseTo(500, 5);
+    expect(r!.vx).toBeCloseTo(0, 5);
+  });
+
+  it('when below MIN_SHOOT_SPEED with glide only, shoots along glide direction', () => {
+    const r = computePuckShotVelocity({
+      playerVx: 0,
+      playerVy: 40,
+      playerCx: CENTRE_X,
+      playerCy: 750,
+      goalX: CENTRE_X,
+      goalY: OPP_GOAL_MOUTH_Y,
+      duringBreakaway: false,
+      shotSpeedPx: 500,
+      moveInputX: 0,
+      moveInputY: 0,
+    });
+    expect(r).not.toBeNull();
+    expect(r!.vy).toBeGreaterThan(0);
+    expect(r!.vx).toBeCloseTo(0, 5);
+  });
+
+  it('when below MIN_SHOOT_SPEED, movement input beats auto-aim toward goal', () => {
+    const r = computePuckShotVelocity({
+      playerVx: 0,
+      playerVy: 0,
+      playerCx: CENTRE_X,
+      playerCy: 750,
+      goalX: CENTRE_X,
+      goalY: OPP_GOAL_MOUTH_Y,
+      duringBreakaway: false,
+      shotSpeedPx: 500,
+      moveInputX: 0,
+      moveInputY: 1,
+    });
+    expect(r).not.toBeNull();
+    expect(r!.vy).toBeGreaterThan(0);
   });
 
   it('when moving fast diagonally, preserves direction at given shot speed', () => {

@@ -4,6 +4,7 @@
  */
 import {
   BOARD_THICKNESS,
+  CANVAS_HEIGHT,
   CENTRE_X,
   CORNER_BL_X,
   CORNER_BL_Y,
@@ -27,6 +28,7 @@ import {
   PLAYER_GOAL_MOUTH_Y,
   POST_LEFT_CX,
   POST_RIGHT_CX,
+  END_BOARD_INNER_FACE_INSET_PX,
   RINK_OFFSET_X,
   WALL_BOTTOM_END_X,
   WALL_BOTTOM_INNER_Y,
@@ -96,17 +98,20 @@ export function getStraightBoardRects(): [AxisRect, AxisRect, AxisRect, AxisRect
   const bottomW = WALL_BOTTOM_END_X - WALL_BOTTOM_START_X;
   const sideH = WALL_SIDE_END_Y - WALL_SIDE_START_Y;
 
+  const topInnerY = WALL_TOP_INNER_Y - END_BOARD_INNER_FACE_INSET_PX;
+  const bottomInnerY = WALL_BOTTOM_INNER_Y + END_BOARD_INNER_FACE_INSET_PX;
+
   const top: AxisRect = {
     cx: (WALL_TOP_START_X + WALL_TOP_END_X) / 2,
-    cy: WALL_TOP_INNER_Y / 2,
+    cy: topInnerY / 2,
     w: topW,
-    h: t,
+    h: topInnerY,
   };
   const bottom: AxisRect = {
     cx: (WALL_BOTTOM_START_X + WALL_BOTTOM_END_X) / 2,
-    cy: WALL_BOTTOM_INNER_Y + t / 2,
+    cy: (bottomInnerY + CANVAS_HEIGHT) / 2,
     w: bottomW,
-    h: t,
+    h: CANVAS_HEIGHT - bottomInnerY,
   };
   const left: AxisRect = {
     cx: RINK_OFFSET_X + t / 2,

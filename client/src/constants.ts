@@ -47,6 +47,8 @@ export const BREAKAWAY_CAMERA_ZOOM = 1.5;
 export const FLIPPER_SPEED = 400;
 export const FLIPPER_TWEEN_DURATION = 80;
 export const FLIPPER_ANGLE_OFFSET = 45;
+/** Extra reach for Space flipper vs loose puck (px) — avoids missed taps at circle contact. */
+export const FLIPPER_TOUCH_SLACK_PX = 16;
 
 export const PENALTY_KILL_REMOVED_ROLE = 'CENTRE' as const;
 export const PENALTY_KILL_FORMATION = 'COLLAPSING_BOX' as const;
@@ -66,6 +68,12 @@ export const BOARD_THICKNESS = 16;
 export const WALL_TOP_INNER_Y = BOARD_THICKNESS;
 /** Inner face of bottom straight board. */
 export const WALL_BOTTOM_INNER_Y = CANVAS_HEIGHT - BOARD_THICKNESS;
+
+/**
+ * End straight boards (top/bottom): shift collision inner faces toward the canvas edge vs
+ * `WALL_*_INNER_Y` so players can skate deeper behind the nets (tune vs rink art).
+ */
+export const END_BOARD_INNER_FACE_INSET_PX = 10;
 
 /**
  * Playable ice between inner end boards and **back** of the goal frame (each end), px.

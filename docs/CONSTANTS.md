@@ -65,6 +65,7 @@ Lateral-only movement across goal mouth. Tracks puck X with a lag (reaction dela
 | `FLIPPER_SPEED` | `400` | px/s — = `PLAYER_MAX_VELOCITY`; impulse speed applied to puck |
 | `FLIPPER_TWEEN_DURATION` | `80` | ms — stick visual swing animation |
 | `FLIPPER_ANGLE_OFFSET` | `45` | degrees — stick swings +45° and back (yoyo) |
+| `FLIPPER_TOUCH_SLACK_PX` | `16` | px — extra reach so Space flipper registers near track teammates |
 
 ## Penalty Kill
 Opposition penalty kill: triggered when Player 1 activates a Power Play. The central defender is removed; remaining 4 switch to Collapsing Box.
@@ -180,6 +181,7 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 | `BOARD_THICKNESS` | `16` | px each side |
 | `WALL_TOP_INNER_Y` | `16` | `BOARD_THICKNESS` — inner top board |
 | `WALL_BOTTOM_INNER_Y` | `838` | `CANVAS_HEIGHT - BOARD_THICKNESS` |
+| `END_BOARD_INNER_FACE_INSET_PX` | `10` | px — top/bottom **collision** inner faces shifted toward canvas edge vs `WALL_*_INNER_Y` (tune vs rink art) |
 | `BEHIND_NET_DEPTH_PX` | `40` | Tunable — ice between inner end board and **back** of goal frame (each end) |
 | `PLAYING_WIDTH` | `448` | Inner width 16..464 |
 | `CENTRE_X` | (computed) | World horizontal centre |

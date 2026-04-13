@@ -35,6 +35,8 @@ import {
   PLAYER_GOAL_MOUTH_Y,
   POST_LEFT_CX,
   POST_RIGHT_CX,
+  CANVAS_HEIGHT,
+  END_BOARD_INNER_FACE_INSET_PX,
   WALL_BOTTOM_INNER_Y,
   WALL_LEFT_INNER_X,
   WALL_RIGHT_INNER_X,
@@ -180,11 +182,13 @@ describe('rinkGeometry', () => {
     it('straight board rects align inner faces with documented wall extents', () => {
       const [top, bottom, left, right] = getStraightBoardRects();
       const t = BOARD_THICKNESS;
+      const topInnerY = WALL_TOP_INNER_Y - END_BOARD_INNER_FACE_INSET_PX;
+      const bottomInnerY = WALL_BOTTOM_INNER_Y + END_BOARD_INNER_FACE_INSET_PX;
 
-      expect(top.cy + top.h / 2).toBe(WALL_TOP_INNER_Y);
+      expect(top.cy + top.h / 2).toBe(topInnerY);
       expect(top.w).toBe(248);
 
-      expect(bottom.cy - bottom.h / 2).toBe(WALL_BOTTOM_INNER_Y);
+      expect(bottom.cy - bottom.h / 2).toBe(bottomInnerY);
       expect(bottom.w).toBe(248);
 
       expect(left.cx + left.w / 2).toBe(WALL_LEFT_INNER_X);
@@ -193,8 +197,8 @@ describe('rinkGeometry', () => {
       expect(right.cx - right.w / 2).toBe(WALL_RIGHT_INNER_X);
       expect(right.h).toBe(622);
 
-      expect(top.h).toBe(t);
-      expect(bottom.h).toBe(t);
+      expect(top.h).toBe(topInnerY);
+      expect(bottom.h).toBe(CANVAS_HEIGHT - bottomInnerY);
       expect(left.w).toBe(t);
       expect(right.w).toBe(t);
     });

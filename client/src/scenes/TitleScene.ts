@@ -190,6 +190,10 @@ export class TitleScene extends Phaser.Scene {
           goalY: TITLE_START_NET_Y,
           duringBreakaway: false,
           shotSpeedPx: shotSpeed,
+          moveInputX: inputState.p1.moveVector.x,
+          moveInputY: inputState.p1.moveVector.y,
+          shootFaceX: this.puckCarryFacing.x,
+          shootFaceY: this.puckCarryFacing.y,
         });
         if (shot) {
           puckBody.setVelocity(shot.vx, shot.vy);

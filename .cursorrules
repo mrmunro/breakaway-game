@@ -40,7 +40,7 @@
 
 ## Shooting
 - Puck fires at normalised player velocity × `PUCK_SHOOT_SPEED`. Normalise BEFORE scaling so shot speed is always constant regardless of player speed.
-- If player speed < `MIN_SHOOT_SPEED` (50 px/s), fall back to aiming toward nearest goal automatically.
+- If player speed < `MIN_SHOOT_SPEED` (50 px/s), shot direction uses movement input if any, else glide velocity if non-zero, else last carry-facing (`puckCarryFacing`), else aim toward nearest goal (own-goal shots allowed).
 - The MIN_SHOOT_SPEED fallback is suppressed during Breakaway — the player must be moving to shoot.
 
 ## Checking

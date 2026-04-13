@@ -4,6 +4,13 @@ import { addFullRinkBackdrop, createRink, type RinkHandles } from '../game/creat
 import { FULL_RINK_TEXTURE_KEY, fullRinkBgUrl } from '../game/rinkBackgroundAsset';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import {
+  createPhase1TrackPaths,
+  createPhase1TrackTeammates,
+  tryP1Flipper,
+  updateTrackAi,
+  type Phase1TracksHandles,
+} from '../game/phase1Tracks';
+import {
   CAMERA_FOLLOW_SMOOTH,
   CAMERA_ZOOM,
   CANVAS_HEIGHT,
@@ -47,6 +54,11 @@ export class GameScene extends Phaser.Scene {
   private readonly puckCarryFacing = new Phaser.Math.Vector2(0, -1);
   private shootCharge01 = 0;
   private prevShootKeyHeld = false;
+  /** Space key for flipper — `JustDown` is reliable vs raw keyboard events. */
+  private flipperKey!: Phaser.Input.Keyboard.Key;
+  /** Rising edge for `inputState.p1.flipperPressed` (touch / DOM flipper button). */
+  private prevFlipperInput = false;
+  private phase1Tracks!: Phase1TracksHandles;
   /** Smoothed vertical camera centre; X fixed at CENTRE_X; follows puck Y. */
   private camSmoothY = (PHASE_1_P1_SPAWN_Y + (PHASE_1_P1_SPAWN_Y - 20)) / 2;
   /** World-space graphics: blue triangle at view edge when player is off-screen. */
@@ -98,6 +110,12 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.puck, () => this.tryPickupPuck(), undefined, this);
 
+    this.phase1Tracks = createPhase1TrackTeammates(this, createPhase1TrackPaths());
+    for (const tm of this.phase1Tracks.teammates) {
+      this.physics.add.collider(this.player, tm.sprite);
+      this.physics.add.collider(this.puck, tm.sprite, undefined, () => !this.puckCarried, this);
+    }
+
     const cam = this.cameras.main;
     cam.setBounds(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     cam.setZoom(CAMERA_ZOOM);
@@ -108,6 +126,7 @@ export class GameScene extends Phaser.Scene {
     this.playerOffscreenPointer = this.add.graphics().setDepth(DEPTH_PLAYER_OFFSCREEN_POINTER);
 
     registerP1Keyboard(this);
+    this.flipperKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     attachScaleDebugOverlay(this);
 
     addFullRinkBackdrop(this);
@@ -135,6 +154,8 @@ export class GameScene extends Phaser.Scene {
     const shootHeld = inputState.p1.shootKeyHeld;
     const dt = delta / 1000;
 
+    updateTrackAi(this.phase1Tracks.teammates, this.puck.y);
+
     if (this.puckCarried) {
       this.updateCarryFacing();
       if (shootHeld) {
@@ -156,6 +177,10 @@ export class GameScene extends Phaser.Scene {
           goalY: OPP_GOAL_MOUTH_Y,
           duringBreakaway: false,
           shotSpeedPx: shotSpeed,
+          moveInputX: inputState.p1.moveVector.x,
+          moveInputY: inputState.p1.moveVector.y,
+          shootFaceX: this.puckCarryFacing.x,
+          shootFaceY: this.puckCarryFacing.y,
         });
         if (shot) {
           puckBody.setVelocity(shot.vx, shot.vy);
@@ -166,6 +191,12 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.prevShootKeyHeld = shootHeld;
+
+    const keyboardFlip = Phaser.Input.Keyboard.JustDown(this.flipperKey);
+    const touchFlip = inputState.p1.flipperPressed && !this.prevFlipperInput;
+    this.prevFlipperInput = inputState.p1.flipperPressed;
+    const flipperEdge = keyboardFlip || touchFlip;
+    tryP1Flipper(this, this.phase1Tracks.teammates, puckBody, this.puckCarried, flipperEdge);
 
     this.updateCameraFollow(delta);
     this.updatePlayerOffscreenPointer();

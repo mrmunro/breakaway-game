@@ -93,30 +93,14 @@ player.body.setAcceleration(accel.x, accel.y);
 
 **Charge shot:** **Hold X** to build charge (0→1). **Release X** to shoot — only while **carrying** the puck. Shot **speed** interpolates between `PUCK_SHOOT_SPEED_MIN` and `PUCK_SHOOT_SPEED_MAX` from charge (with a configurable minimum fraction on tap). If the puck is **loose** (not carried), **X** does not charge or shoot.
 
+Direction uses **player speed** first: if `|velocity| ≥ MIN_SHOOT_SPEED` (50 px/s), the shot matches the glide direction. **Otherwise** (slow or stopped): use **normalized movement input** if present, else **non-zero glide velocity**, else **last carry-facing** (`puckCarryFacing`, preserved after the player stops), else aim at the **nearest goal**. Own-goal shots are allowed when input, glide, or facing points that way.
+
+Implementation: `computePuckShotVelocity` in `client/src/game/shootPuck.ts` (pass `moveInputX` / `moveInputY` from `inputState.p1.moveVector`).
+
 ```typescript
 const PUCK_SHOOT_SPEED_MAX = 900;
 const PUCK_SHOOT_SPEED_MIN = 250;
-const MIN_SHOOT_SPEED  = 50; // px/s — fallback aim threshold (direction)
-
-function shootPuck(
-  playerBody: Phaser.Physics.Arcade.Body,
-  puck: Phaser.Physics.Arcade.Body,
-  nearestGoalPos: Phaser.Math.Vector2,
-  shotSpeedPx: number,
-  duringBreakaway: boolean
-): void {
-  const vel = new Phaser.Math.Vector2(playerBody.velocity.x, playerBody.velocity.y);
-
-  if (vel.length() < MIN_SHOOT_SPEED && !duringBreakaway) {
-    const dir = nearestGoalPos.clone()
-      .subtract(new Phaser.Math.Vector2(playerBody.center.x, playerBody.center.y))
-      .normalize();
-    puck.setVelocity(dir.x * shotSpeedPx, dir.y * shotSpeedPx);
-  } else {
-    vel.normalize().scale(shotSpeedPx);
-    puck.setVelocity(vel.x, vel.y);
-  }
-}
+const MIN_SHOOT_SPEED  = 50; // px/s — see priority above
 ```
 Note: `MIN_SHOOT_SPEED` fallback is suppressed during Breakaway (`duringBreakaway = true`). The player must be moving to shoot during a Breakaway.
 
