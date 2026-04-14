@@ -21,7 +21,7 @@
 | `PUCK_BOUNCE` | `0.9` | High bounce for ricochets |
 | `PUCK_MAX_VELOCITY` | `1200` | px/s |
 | `PUCK_RESPAWN_DELAY` | `3000` | ms — portal puck respawn if lost off-screen |
-| `PUCK_CARRY_OFFSET_PX` | `22` | Stick-ahead offset while carrying |
+| `PUCK_CARRY_OFFSET_PX` | `22` | P1: offset from centre along blade while carrying (blade follows movement) |
 | `PUCK_CHARGE_PER_SECOND` | `1.25` | Charge 0→1 per second while X held |
 | `PUCK_CHARGE_MIN_FRACTION` | `0.12` | Floor on charge for tap shots |
 | `PUCK_CARRY_FACING_EPSILON` | `0.001` | Treat move vector as zero below this |
@@ -72,6 +72,21 @@ Lateral-only movement across goal mouth. Tracks puck X with a lag (reaction dela
 | `FLIPPER_TWEEN_DURATION` | `80` | ms — stick visual swing animation |
 | `FLIPPER_ANGLE_OFFSET` | `45` | degrees — stick swings +45° and back (yoyo) |
 | `FLIPPER_TOUCH_SLACK_PX` | `16` | px — extra reach so Space flipper registers near track teammates |
+
+## Hockey stick (visual + flipper segment)
+| Constant | Value | Notes |
+|---|---|---|
+| `STICK_LENGTH_PX` | `20` | Blade length from inner hinge to tip |
+| `STICK_WIDTH_PX` | `4` | Blade thickness (rectangle visual) |
+| `STICK_HANDLE_INSET_PX` | `4` | Inner hinge inside body radius along stick |
+| `P1_STICK_ANGLE_DEG` | `0` | P1 blade along world +X (screen-right) |
+| `STICK_DEBUG_LINE_COLOR` | `0x00ffff` | Centreline / outline in debug `Graphics` |
+| `STICK_DEBUG_LINE_WIDTH` | `2` | px |
+| `STICK_VISUAL_FILL_ALPHA` | `0.85` | Stick rectangle fill |
+| `OPP_STICK_VELOCITY_EPS_SQ` | `25` | px²/s² — carrier uses velocity for stick dir above this |
+| `DEPTH_HOCKEY_STICK` | `505` | Just above `DEPTH_PLAYFIELD_ENTITIES` |
+
+Arcade puck pickup and teammate **circle** colliders unchanged; flipper range uses distance from puck centre to the **stick segment** (track teammates). P1 blade angle: `computeP1StickMovementAngleRad` (velocity → input → carry-facing → `P1_STICK_ANGLE_DEG`).
 
 ## Penalty Kill
 Opposition penalty kill: triggered when Player 1 activates a Power Play. The central defender is removed; remaining 4 switch to Collapsing Box.
@@ -205,7 +220,7 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 | `BOARD_THICKNESS` | `16` | px each side |
 | `WALL_TOP_INNER_Y` | `16` | `BOARD_THICKNESS` — inner top board |
 | `WALL_BOTTOM_INNER_Y` | `838` | `CANVAS_HEIGHT - BOARD_THICKNESS` |
-| `END_BOARD_INNER_FACE_INSET_PX` | `10` | px — top/bottom **collision** inner faces shifted toward canvas edge vs `WALL_*_INNER_Y` (tune vs rink art) |
+| `STRAIGHT_BOARD_COLLISION_INSET_PX` | `3` | Top/bottom straight colliders inset into board band vs `WALL_*_INNER_Y` — reduces snag; keep small |
 | `BEHIND_NET_DEPTH_PX` | `40` | Tunable — ice between inner end board and **back** of goal frame (each end) |
 | `PLAYING_WIDTH` | `448` | Inner width 16..464 |
 | `CENTRE_X` | (computed) | World horizontal centre — `CANVAS_WIDTH / 2` |

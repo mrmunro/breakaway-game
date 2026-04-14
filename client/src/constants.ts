@@ -18,7 +18,10 @@ export const PUCK_DRAG = 20;
 export const PUCK_BOUNCE = 0.9;
 export const PUCK_MAX_VELOCITY = 1200;
 export const PUCK_RESPAWN_DELAY = 3000;
-/** Distance from player centre to puck centre while carrying (stick ahead), px. */
+/**
+ * Distance from player centre to puck centre while carrying (along P1 blade).
+ * Blade direction: `computeP1StickMovementAngleRad` — see `STICK_*` and `stickGeometry.ts`.
+ */
 export const PUCK_CARRY_OFFSET_PX = 22;
 /** Charge fill rate while X held and puck is carried (0–1 per second). */
 export const PUCK_CHARGE_PER_SECOND = 1.25;
@@ -38,8 +41,8 @@ export const OPP_COUNT_NETMINDER = 1;
 /** px/s — opposition shot/pass release speed (see docs/hockey-sense.md). */
 export const OPP_SHOOT_SPEED = 650;
 /**
- * Puck offset ahead of opposition carrier toward player goal (+Y), px.
- * Must match “attack toward larger Y” in Phase 1.
+ * Distance from opposition carrier centre to puck centre while carrying (along stick / skate intent).
+ * Direction: velocity if moving, else toward player goal mouth.
  */
 export const OPP_PUCK_CARRY_OFFSET_PX = 18;
 /** 0–1 — IN_FORMATION skaters drift toward a vacated chaser lane (Umbrella). */
@@ -62,6 +65,25 @@ export const FLIPPER_TWEEN_DURATION = 80;
 export const FLIPPER_ANGLE_OFFSET = 45;
 /** Extra reach for Space flipper vs loose puck (px) — avoids missed taps at circle contact. */
 export const FLIPPER_TOUCH_SLACK_PX = 16;
+
+/** Blade length from inner hinge to tip (px). */
+export const STICK_LENGTH_PX = 20;
+/** Blade thickness for rectangle visual / debug (px). */
+export const STICK_WIDTH_PX = 4;
+/**
+ * Inner hinge sits this far inside the skater body radius along the stick (px).
+ * Larger = stick emerges closer to centre.
+ */
+export const STICK_HANDLE_INSET_PX = 4;
+/** P1 stick fixed along world +X (degrees). 0 = screen-right in top-down. */
+export const P1_STICK_ANGLE_DEG = 0;
+/** Debug outline / centreline for stick `Graphics` (cyan). */
+export const STICK_DEBUG_LINE_COLOR = 0x00ffff;
+export const STICK_DEBUG_LINE_WIDTH = 2;
+/** Fill alpha for stick blade rectangle (0–1). */
+export const STICK_VISUAL_FILL_ALPHA = 0.85;
+/** Opposition carrier: min speed² to use velocity for stick/carry direction vs goal vector. */
+export const OPP_STICK_VELOCITY_EPS_SQ = 25;
 
 export const PENALTY_KILL_REMOVED_ROLE = 'CENTRE' as const;
 export const PENALTY_KILL_FORMATION = 'COLLAPSING_BOX' as const;
@@ -93,10 +115,11 @@ export const WALL_TOP_INNER_Y = BOARD_THICKNESS;
 export const WALL_BOTTOM_INNER_Y = CANVAS_HEIGHT - BOARD_THICKNESS;
 
 /**
- * End straight boards (top/bottom): shift collision inner faces toward the canvas edge vs
- * `WALL_*_INNER_Y` so players can skate deeper behind the nets (tune vs rink art).
+ * Straight top/bottom board colliders: shift inner faces this many px **into the board band**
+ * (away from centre ice) vs `WALL_*_INNER_Y`. Eases Arcade circle-vs-AABB snag on the exact
+ * art line; keep small so skaters cannot slip through (10+ px risks escape gaps).
  */
-export const END_BOARD_INNER_FACE_INSET_PX = 10;
+export const STRAIGHT_BOARD_COLLISION_INSET_PX = 3;
 
 /**
  * Playable ice between inner end boards and **back** of the goal frame (each end), px.
@@ -156,6 +179,8 @@ export const GAME_CANVAS_SIZE = { w: CANVAS_WIDTH, h: CANVAS_HEIGHT } as const;
 export const DEPTH_RINK_ART = 100;
 export const DEPTH_PLAYER_OFFSCREEN_POINTER = 450;
 export const DEPTH_PLAYFIELD_ENTITIES = 500;
+/** Stick rectangles/lines sit just above skater sprites. */
+export const DEPTH_HOCKEY_STICK = 505;
 
 /** Horizontal centre of world and centred rink. */
 export const CENTRE_X = CANVAS_WIDTH / 2;

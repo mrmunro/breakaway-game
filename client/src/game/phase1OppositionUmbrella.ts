@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import {
   CENTRE_X,
+  DEPTH_HOCKEY_STICK,
   DEPTH_PLAYFIELD_ENTITIES,
   FORM_LEFT_X,
   FORM_RIGHT_X,
@@ -16,12 +17,18 @@ import {
   OPP_SHOOT_SPEED,
   OPP_SHOT_LANE_HALF_WIDTH,
   OPP_SPRINT_VELOCITY,
+  OPP_STICK_VELOCITY_EPS_SQ,
   OPP_THRUST,
   PHASE1_UMBRELLA_CREASE_Y,
   PHASE1_UMBRELLA_PERIM_Y,
   PLAYER_GOAL_MOUTH_Y,
   POST_LEFT_CX,
   POST_RIGHT_CX,
+  STICK_DEBUG_LINE_COLOR,
+  STICK_DEBUG_LINE_WIDTH,
+  STICK_LENGTH_PX,
+  STICK_VISUAL_FILL_ALPHA,
+  STICK_WIDTH_PX,
 } from '../constants';
 import {
   findPassTargetIndex,
@@ -41,15 +48,48 @@ import {
   UmbrellaRole,
   type OppositionSharedState,
 } from './phase1OppositionTypes';
+import {
+  computeStickAngleToward,
+  drawStickDebugLine,
+  getStickSegment,
+  syncStickRectangle,
+} from './stickGeometry';
 
 const DATA_STATE = 'oppSkaterState';
 const DATA_STUNNED = 'oppStunned';
+
+const OPP_BODY_RADIUS = OPP_BODY_SIZE / 2;
 
 export type Phase1OppositionUmbrellaHandles = {
   group: Phaser.Physics.Arcade.Group;
   /** Seek targets per skater (same order as group children). */
   anchors: readonly Phaser.Math.Vector2[];
+  stickRects: Phaser.GameObjects.Rectangle[];
+  stickDebugGfx: Phaser.GameObjects.Graphics[];
 };
+
+function oppCarrierStickAngleRad(body: Phaser.Physics.Arcade.Body): number {
+  const vx = body.velocity.x;
+  const vy = body.velocity.y;
+  if (vx * vx + vy * vy >= OPP_STICK_VELOCITY_EPS_SQ) {
+    return Math.atan2(vy, vx);
+  }
+  const gx = CENTRE_X - body.center.x;
+  const gy = PLAYER_GOAL_MOUTH_Y - body.center.y;
+  return Math.atan2(gy, gx);
+}
+
+function oppStickAngleRad(
+  state: SkaterState,
+  body: Phaser.Physics.Arcade.Body,
+  puckCx: number,
+  puckCy: number,
+): number {
+  if (state === SkaterState.CARRYING) {
+    return oppCarrierStickAngleRad(body);
+  }
+  return computeStickAngleToward(body.center.x, body.center.y, puckCx, puckCy);
+}
 
 function buildUmbrellaAnchors(): Phaser.Math.Vector2[] {
   return [
@@ -110,7 +150,24 @@ export function createPhase1OppositionUmbrella(
     }
   }
 
-  return { group, anchors };
+  const stickRects: Phaser.GameObjects.Rectangle[] = [];
+  const stickDebugGfx: Phaser.GameObjects.Graphics[] = [];
+  for (const spr of children) {
+    const stickRect = scene.add.rectangle(
+      spr.x,
+      spr.y,
+      STICK_LENGTH_PX,
+      STICK_WIDTH_PX,
+      0xcc4444,
+      STICK_VISUAL_FILL_ALPHA,
+    );
+    stickRect.setStrokeStyle(1, 0x661111, 0.65);
+    stickRect.setDepth(DEPTH_HOCKEY_STICK);
+    stickRects.push(stickRect);
+    stickDebugGfx.push(scene.add.graphics().setDepth(DEPTH_HOCKEY_STICK + 1));
+  }
+
+  return { group, anchors, stickRects, stickDebugGfx };
 }
 
 function fireShotTowardGoal(
@@ -258,7 +315,13 @@ export function updatePhase1OppositionUmbrella(
 
   if (!puckCarriedByP1 && sharedState.possession === PossessionState.OPP_CARRY && sharedState.carrierIndex >= 0) {
     const carBody = children[sharedState.carrierIndex]!.body as Phaser.Physics.Arcade.Body;
-    puckSprite.setPosition(carBody.center.x, carBody.center.y + OPP_PUCK_CARRY_OFFSET_PX);
+    const carryAngle = oppCarrierStickAngleRad(carBody);
+    const cc = Math.cos(carryAngle);
+    const ss = Math.sin(carryAngle);
+    puckSprite.setPosition(
+      carBody.center.x + cc * OPP_PUCK_CARRY_OFFSET_PX,
+      carBody.center.y + ss * OPP_PUCK_CARRY_OFFSET_PX,
+    );
     puckBody.setVelocity(0, 0);
     handleCarrierCarrying(sharedState, children, puckBody, playerCx, playerCy, trackerCentres);
   }
@@ -308,5 +371,16 @@ export function updatePhase1OppositionUmbrella(
         body.setAcceleration(0, 0);
         break;
     }
+  }
+
+  for (let i = 0; i < children.length; i++) {
+    const body = children[i]!.body as Phaser.Physics.Arcade.Body;
+    const angle = oppStickAngleRad(states[i]!, body, puckCx, puckCy);
+    const rect = handles.stickRects[i]!;
+    const dbg = handles.stickDebugGfx[i]!;
+    syncStickRectangle(rect, body.center.x, body.center.y, angle, OPP_BODY_RADIUS);
+    const seg = getStickSegment(body.center.x, body.center.y, angle, OPP_BODY_RADIUS);
+    dbg.clear();
+    drawStickDebugLine(dbg, seg, STICK_DEBUG_LINE_COLOR, STICK_DEBUG_LINE_WIDTH);
   }
 }

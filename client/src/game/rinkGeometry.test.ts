@@ -35,8 +35,8 @@ import {
   PLAYER_GOAL_MOUTH_Y,
   POST_LEFT_CX,
   POST_RIGHT_CX,
+  STRAIGHT_BOARD_COLLISION_INSET_PX,
   CANVAS_HEIGHT,
-  END_BOARD_INNER_FACE_INSET_PX,
   WALL_BOTTOM_INNER_Y,
   WALL_LEFT_INNER_X,
   WALL_RIGHT_INNER_X,
@@ -182,8 +182,9 @@ describe('rinkGeometry', () => {
     it('straight board rects align inner faces with documented wall extents', () => {
       const [top, bottom, left, right] = getStraightBoardRects();
       const t = BOARD_THICKNESS;
-      const topInnerY = WALL_TOP_INNER_Y - END_BOARD_INNER_FACE_INSET_PX;
-      const bottomInnerY = WALL_BOTTOM_INNER_Y + END_BOARD_INNER_FACE_INSET_PX;
+      const inset = STRAIGHT_BOARD_COLLISION_INSET_PX;
+      const topInnerY = WALL_TOP_INNER_Y - inset;
+      const bottomInnerY = WALL_BOTTOM_INNER_Y + inset;
 
       expect(top.cy + top.h / 2).toBe(topInnerY);
       expect(top.w).toBe(248);

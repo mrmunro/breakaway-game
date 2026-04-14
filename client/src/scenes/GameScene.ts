@@ -27,6 +27,7 @@ import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
   CENTRE_X,
+  DEPTH_HOCKEY_STICK,
   DEPTH_PLAYFIELD_ENTITIES,
   DEPTH_PLAYER_OFFSCREEN_POINTER,
   OPP_GOAL_MOUTH_Y,
@@ -46,8 +47,19 @@ import {
   PUCK_DRAG,
   PUCK_MAX_VELOCITY,
   PUCK_BODY_DIAMETER,
+  STICK_DEBUG_LINE_COLOR,
+  STICK_DEBUG_LINE_WIDTH,
+  STICK_LENGTH_PX,
+  STICK_VISUAL_FILL_ALPHA,
+  STICK_WIDTH_PX,
   THRUST,
 } from '../constants';
+import {
+  computeP1StickMovementAngleRad,
+  drawStickDebugLine,
+  getStickSegment,
+  syncStickRectangle,
+} from '../game/stickGeometry';
 import { inputState } from '../inputState';
 import { registerP1Keyboard } from '../input/p1Keyboard';
 import { setNameInputVisible } from '../dom/nameInput';
@@ -62,7 +74,7 @@ export class GameScene extends Phaser.Scene {
   colyseusRoom: Room | null = null;
 
   private puckCarried = false;
-  private readonly puckCarryFacing = new Phaser.Math.Vector2(0, -1);
+  private readonly puckCarryFacing = new Phaser.Math.Vector2(1, 0);
   private shootCharge01 = 0;
   private prevShootKeyHeld = false;
   /** Space key for flipper — `JustDown` is reliable vs raw keyboard events. */
@@ -78,6 +90,8 @@ export class GameScene extends Phaser.Scene {
   private camSmoothY = (PHASE_1_P1_SPAWN_Y + (PHASE_1_P1_SPAWN_Y - 20)) / 2;
   /** World-space graphics: blue triangle at view edge when player is off-screen. */
   private playerOffscreenPointer!: Phaser.GameObjects.Graphics;
+  private p1StickRect!: Phaser.GameObjects.Rectangle;
+  private p1StickDebugGfx!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -105,6 +119,18 @@ export class GameScene extends Phaser.Scene {
     pBody.setMaxVelocity(PLAYER_MAX_VELOCITY);
     pBody.setBounce(PLAYER_BOUNCE, PLAYER_BOUNCE);
     pBody.setCircle(PLAYER1_BODY_RADIUS);
+
+    this.p1StickRect = this.add.rectangle(
+      PHASE_1_P1_SPAWN_X,
+      PHASE_1_P1_SPAWN_Y,
+      STICK_LENGTH_PX,
+      STICK_WIDTH_PX,
+      0x0088cc,
+      STICK_VISUAL_FILL_ALPHA,
+    );
+    this.p1StickRect.setStrokeStyle(1, 0x003366, 0.7);
+    this.p1StickRect.setDepth(DEPTH_HOCKEY_STICK);
+    this.p1StickDebugGfx = this.add.graphics().setDepth(DEPTH_HOCKEY_STICK + 1);
 
     const puckY = PHASE_1_P1_SPAWN_Y - 20;
     this.puck = this.physics.add.sprite(PHASE_1_P1_SPAWN_X, puckY, 'puck');
@@ -190,7 +216,7 @@ export class GameScene extends Phaser.Scene {
     if (mv.lengthSq() > eps * eps) {
       this.puckCarryFacing.copy(mv).normalize();
     } else {
-      this.puckCarryFacing.set(0, -1);
+      this.puckCarryFacing.set(1, 0);
     }
   }
 
@@ -203,15 +229,31 @@ export class GameScene extends Phaser.Scene {
     const shootHeld = inputState.p1.shootKeyHeld;
     const dt = delta / 1000;
 
-    updateTrackAi(this.phase1Tracks.teammates, this.puck.y);
-
     if (this.puckCarried) {
       this.updateCarryFacing();
+    }
+
+    const p1Angle = computeP1StickMovementAngleRad(
+      body.velocity.x,
+      body.velocity.y,
+      v.x,
+      v.y,
+      this.puckCarryFacing.x,
+      this.puckCarryFacing.y,
+    );
+    syncStickRectangle(this.p1StickRect, body.center.x, body.center.y, p1Angle, PLAYER1_BODY_RADIUS);
+    const p1Seg = getStickSegment(body.center.x, body.center.y, p1Angle, PLAYER1_BODY_RADIUS);
+    this.p1StickDebugGfx.clear();
+    drawStickDebugLine(this.p1StickDebugGfx, p1Seg, STICK_DEBUG_LINE_COLOR, STICK_DEBUG_LINE_WIDTH);
+
+    updateTrackAi(this.phase1Tracks.teammates, puckBody.center.x, puckBody.center.y);
+
+    if (this.puckCarried) {
       if (shootHeld) {
         this.shootCharge01 = Math.min(1, this.shootCharge01 + PUCK_CHARGE_PER_SECOND * dt);
       }
-      const cx = body.center.x + this.puckCarryFacing.x * PUCK_CARRY_OFFSET_PX;
-      const cy = body.center.y + this.puckCarryFacing.y * PUCK_CARRY_OFFSET_PX;
+      const cx = body.center.x + Math.cos(p1Angle) * PUCK_CARRY_OFFSET_PX;
+      const cy = body.center.y + Math.sin(p1Angle) * PUCK_CARRY_OFFSET_PX;
       this.puck.setPosition(cx, cy);
       puckBody.setVelocity(0, 0);
 

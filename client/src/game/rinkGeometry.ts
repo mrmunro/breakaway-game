@@ -28,8 +28,8 @@ import {
   PLAYER_GOAL_MOUTH_Y,
   POST_LEFT_CX,
   POST_RIGHT_CX,
-  END_BOARD_INNER_FACE_INSET_PX,
   RINK_OFFSET_X,
+  STRAIGHT_BOARD_COLLISION_INSET_PX,
   WALL_BOTTOM_END_X,
   WALL_BOTTOM_INNER_Y,
   WALL_BOTTOM_START_X,
@@ -98,8 +98,9 @@ export function getStraightBoardRects(): [AxisRect, AxisRect, AxisRect, AxisRect
   const bottomW = WALL_BOTTOM_END_X - WALL_BOTTOM_START_X;
   const sideH = WALL_SIDE_END_Y - WALL_SIDE_START_Y;
 
-  const topInnerY = WALL_TOP_INNER_Y - END_BOARD_INNER_FACE_INSET_PX;
-  const bottomInnerY = WALL_BOTTOM_INNER_Y + END_BOARD_INNER_FACE_INSET_PX;
+  const inset = STRAIGHT_BOARD_COLLISION_INSET_PX;
+  const topInnerY = WALL_TOP_INNER_Y - inset;
+  const bottomInnerY = WALL_BOTTOM_INNER_Y + inset;
 
   const top: AxisRect = {
     cx: (WALL_TOP_START_X + WALL_TOP_END_X) / 2,

@@ -1,11 +1,17 @@
 import * as Phaser from 'phaser';
 import {
+  DEPTH_HOCKEY_STICK,
   FLIPPER_ANGLE_OFFSET,
   FLIPPER_SPEED,
   FLIPPER_TOUCH_SLACK_PX,
   FLIPPER_TWEEN_DURATION,
   DEPTH_PLAYFIELD_ENTITIES,
   OPP_BODY_SIZE,
+  STICK_DEBUG_LINE_COLOR,
+  STICK_DEBUG_LINE_WIDTH,
+  STICK_LENGTH_PX,
+  STICK_VISUAL_FILL_ALPHA,
+  STICK_WIDTH_PX,
   TRACK1_END_Y,
   TRACK1_START_Y,
   TRACK1_X,
@@ -18,6 +24,13 @@ import {
   TRACK2_START_Y,
   TRACK_AI_LERP,
 } from '../constants';
+import {
+  computeStickAngleToward,
+  computeStickBladeCentre,
+  drawStickDebugLine,
+  getStickSegment,
+  pointSegmentDistanceSq,
+} from './stickGeometry';
 
 /** Circle radius for track teammate physics (matches ~OPP_BODY_SIZE). */
 export const TRACK_TEAMMATE_BODY_RADIUS = OPP_BODY_SIZE / 2;
@@ -32,6 +45,10 @@ export interface TrackPathState {
 export interface TrackTeammateHandle {
   sprite: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
   track: TrackPathState;
+  stickRect: Phaser.GameObjects.Rectangle;
+  stickDebugGfx: Phaser.GameObjects.Graphics;
+  /** When set and playing, `syncTrackStick` updates stick position but not rotation (flipper tween owns angle). */
+  flipperTween: Phaser.Tweens.Tween | null;
 }
 
 export interface Phase1TracksHandles {
@@ -93,13 +110,32 @@ function syncSpriteToTrack(handle: TrackTeammateHandle): void {
   handle.sprite.setRotation(Math.atan2(tan.y, tan.x) - Math.PI / 2);
 }
 
-export function updateTrackAi(handles: TrackTeammateHandle[], puckY: number): void {
+function syncTrackStick(
+  handle: TrackTeammateHandle,
+  puckCx: number,
+  puckCy: number,
+): void {
+  const tb = handle.sprite.body as Phaser.Physics.Arcade.Body;
+  const angle = computeStickAngleToward(tb.center.x, tb.center.y, puckCx, puckCy);
+  const mid = computeStickBladeCentre(tb.center.x, tb.center.y, angle, TRACK_TEAMMATE_BODY_RADIUS);
+  handle.stickRect.setPosition(mid.x, mid.y);
+  const tw = handle.flipperTween;
+  if (!tw || !tw.isPlaying()) {
+    handle.stickRect.setRotation(angle);
+  }
+  const seg = getStickSegment(tb.center.x, tb.center.y, angle, TRACK_TEAMMATE_BODY_RADIUS);
+  handle.stickDebugGfx.clear();
+  drawStickDebugLine(handle.stickDebugGfx, seg, STICK_DEBUG_LINE_COLOR, STICK_DEBUG_LINE_WIDTH);
+}
+
+export function updateTrackAi(handles: TrackTeammateHandle[], puckCx: number, puckCy: number): void {
   handles.forEach((h, i) => {
     const straight = i === 0;
-    let targetT = yToT(h.track.path, puckY, straight);
+    let targetT = yToT(h.track.path, puckCy, straight);
     targetT = Phaser.Math.Clamp(targetT, h.track.minT, h.track.maxT);
     h.track.t = Phaser.Math.Linear(h.track.t, targetT, TRACK_AI_LERP);
     syncSpriteToTrack(h);
+    syncTrackStick(h, puckCx, puckCy);
   });
 }
 
@@ -127,7 +163,19 @@ export function createPhase1TrackTeammates(
       minT: 0,
       maxT: 1,
     };
-    const handle: TrackTeammateHandle = { sprite, track };
+    const stickRect = scene.add.rectangle(
+      start.x,
+      start.y,
+      STICK_LENGTH_PX,
+      STICK_WIDTH_PX,
+      0x00aa66,
+      STICK_VISUAL_FILL_ALPHA,
+    );
+    stickRect.setStrokeStyle(1, 0x003311, 0.6);
+    stickRect.setDepth(DEPTH_HOCKEY_STICK);
+    const stickDebugGfx = scene.add.graphics().setDepth(DEPTH_HOCKEY_STICK + 1);
+
+    const handle: TrackTeammateHandle = { sprite, track, stickRect, stickDebugGfx, flipperTween: null };
     syncSpriteToTrack(handle);
     teammates.push(handle);
   }
@@ -135,18 +183,15 @@ export function createPhase1TrackTeammates(
   return { teammates, paths };
 }
 
-function withinFlipperRange(
+function withinFlipperStickRange(
   px: number,
   py: number,
   puckR: number,
-  tcx: number,
-  tcy: number,
-  trackR: number,
+  seg: { innerX: number; innerY: number; tipX: number; tipY: number },
 ): boolean {
-  const maxD = puckR + trackR + FLIPPER_TOUCH_SLACK_PX;
-  const dx = px - tcx;
-  const dy = py - tcy;
-  return dx * dx + dy * dy <= maxD * maxD;
+  const maxD = puckR + FLIPPER_TOUCH_SLACK_PX;
+  const maxDSq = maxD * maxD;
+  return pointSegmentDistanceSq(px, py, seg.innerX, seg.innerY, seg.tipX, seg.tipY) <= maxDSq;
 }
 
 /**
@@ -170,13 +215,12 @@ export function tryP1Flipper(
 
   for (const h of handles) {
     const tb = h.sprite.body as Phaser.Physics.Arcade.Body;
-    const tr = tb.halfWidth;
-    if (!withinFlipperRange(px, py, puckR, tb.center.x, tb.center.y, tr)) {
+    const angle = computeStickAngleToward(tb.center.x, tb.center.y, px, py);
+    const seg = getStickSegment(tb.center.x, tb.center.y, angle, TRACK_TEAMMATE_BODY_RADIUS);
+    if (!withinFlipperStickRange(px, py, puckR, seg)) {
       continue;
     }
-    const dx = px - tb.center.x;
-    const dy = py - tb.center.y;
-    const d2 = dx * dx + dy * dy;
+    const d2 = pointSegmentDistanceSq(px, py, seg.innerX, seg.innerY, seg.tipX, seg.tipY);
     if (d2 < bestDistSq) {
       bestDistSq = d2;
       best = h;
@@ -185,10 +229,11 @@ export function tryP1Flipper(
 
   if (!best) return;
 
-  const tcx = (best.sprite.body as Phaser.Physics.Arcade.Body).center.x;
-  const tcy = (best.sprite.body as Phaser.Physics.Arcade.Body).center.y;
-  let dx = px - tcx;
-  let dy = py - tcy;
+  const bb = best.sprite.body as Phaser.Physics.Arcade.Body;
+  const bestAngle = computeStickAngleToward(bb.center.x, bb.center.y, px, py);
+  const bestSeg = getStickSegment(bb.center.x, bb.center.y, bestAngle, TRACK_TEAMMATE_BODY_RADIUS);
+  let dx = px - bestSeg.tipX;
+  let dy = py - bestSeg.tipY;
   let len = Math.hypot(dx, dy);
   if (len < 1e-3) {
     const tan = best.track.path.getTangent(best.track.t);
@@ -203,10 +248,14 @@ export function tryP1Flipper(
 
   puckBody.setVelocity(dx * FLIPPER_SPEED, dy * FLIPPER_SPEED);
 
-  scene.tweens.add({
-    targets: best.sprite,
-    angle: best.sprite.angle + FLIPPER_ANGLE_OFFSET,
+  best.flipperTween?.stop();
+  best.flipperTween = scene.tweens.add({
+    targets: best.stickRect,
+    angle: best.stickRect.angle + FLIPPER_ANGLE_OFFSET,
     duration: FLIPPER_TWEEN_DURATION,
     yoyo: true,
+    onComplete: () => {
+      best.flipperTween = null;
+    },
   });
 }
