@@ -35,6 +35,19 @@ export const OPP_SPRINT_RANGE = 120;
 export const OPP_BOUNCE = 0.3;
 export const OPP_COUNT_OUTFIELD = 5;
 export const OPP_COUNT_NETMINDER = 1;
+/** px/s — opposition shot/pass release speed (see docs/hockey-sense.md). */
+export const OPP_SHOOT_SPEED = 650;
+/**
+ * Puck offset ahead of opposition carrier toward player goal (+Y), px.
+ * Must match “attack toward larger Y” in Phase 1.
+ */
+export const OPP_PUCK_CARRY_OFFSET_PX = 18;
+/** 0–1 — IN_FORMATION skaters drift toward a vacated chaser lane (Umbrella). */
+export const OPP_GAP_COVER_FRAC = 0.25;
+/** Loose-puck pickup distance (carrier overlap), px. */
+export const OPP_PUCK_PICKUP_RADIUS_PX = 22;
+/** P1 carry — two nearest outfielders pressure the puck carrier. */
+export const OPP_P1_PRESSURE_COUNT = 2;
 
 export const CHECK_THRESHOLD = 250;
 export const CHECK_STUN_DURATION = 1000;
@@ -221,6 +234,8 @@ export const PLAYING_WIDTH = 448;
 
 /** Tunable vs rink art — further −10% from 51 px (crease alignment). */
 export const GOAL_MOUTH_WIDTH = 46;
+/** Lateral half-width for AI shot-lane check: `GOAL_MOUTH_WIDTH/2 + clearance`. */
+export const OPP_SHOT_LANE_HALF_WIDTH = GOAL_MOUTH_WIDTH / 2 + 12;
 export const GOAL_POST_WIDTH = 8;
 export const GOAL_CROSSBAR_HEIGHT = 8;
 /** Mouth overlap strip height (docs/rink.md). */
@@ -419,5 +434,8 @@ export const PHASE1_UMBRELLA_PERIM_Y = PLAYER_BLUE_LINE_Y + PHASE1_UMBRELLA_PERI
 export const PHASE1_UMBRELLA_CREASE_Y_OFFSET_PX = 0;
 export const PHASE1_UMBRELLA_CREASE_Y =
   PLAYER_CREASE_Y + PHASE1_UMBRELLA_CREASE_Y_OFFSET_PX;
-/** Blend steering toward puck vs formation anchor (0..1). */
+/**
+ * Legacy blend weight — superseded by hockey-sense state machine (`phase1OppositionUmbrella.ts`).
+ * Kept for docs / future tuning reference.
+ */
 export const PHASE1_UMBRELLA_PUCK_CHASE_WEIGHT = 0.62;

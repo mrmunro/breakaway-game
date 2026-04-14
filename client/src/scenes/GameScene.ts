@@ -8,6 +8,12 @@ import {
   updatePhase1OppositionUmbrella,
   type Phase1OppositionUmbrellaHandles,
 } from '../game/phase1OppositionUmbrella';
+import { collectSkaterCentres, designateChaser } from '../game/phase1OppositionSteering';
+import {
+  PossessionState,
+  createOppositionSharedState,
+  type OppositionSharedState,
+} from '../game/phase1OppositionTypes';
 import {
   createPhase1TrackPaths,
   createPhase1TrackTeammates,
@@ -64,8 +70,10 @@ export class GameScene extends Phaser.Scene {
   /** Rising edge for `inputState.p1.flipperPressed` (touch / DOM flipper button). */
   private prevFlipperInput = false;
   private phase1Tracks!: Phase1TracksHandles;
-  /** Phase 1 wave 0 — Umbrella outfield AI (no checking / possession yet). */
+  /** Phase 1 wave 0 — Umbrella outfield AI (hockey sense). */
   private phase1Opposition!: Phase1OppositionUmbrellaHandles;
+  /** Shared across Phase 1 formations (Umbrella first). */
+  private oppSharedState!: OppositionSharedState;
   /** Smoothed vertical camera centre; X fixed at CENTRE_X; follows puck Y. */
   private camSmoothY = (PHASE_1_P1_SPAWN_Y + (PHASE_1_P1_SPAWN_Y - 20)) / 2;
   /** World-space graphics: blue triangle at view edge when player is off-screen. */
@@ -124,17 +132,35 @@ export class GameScene extends Phaser.Scene {
     }
 
     const teammateSprites = this.phase1Tracks.teammates.map((tm) => tm.sprite);
+    this.oppSharedState = createOppositionSharedState();
     this.phase1Opposition = createPhase1OppositionUmbrella(
       this,
       this.rinkHandles,
       teammateSprites,
+    );
+    designateChaser(
+      collectSkaterCentres(this.phase1Opposition.group.getChildren() as Phaser.Physics.Arcade.Sprite[]),
+      { x: pkBody.center.x, y: pkBody.center.y },
+      this.oppSharedState,
     );
     this.physics.add.collider(this.player, this.phase1Opposition.group);
     this.physics.add.collider(
       this.puck,
       this.phase1Opposition.group,
       undefined,
-      () => !this.puckCarried,
+      (_puck, opp) => {
+        if (this.puckCarried) return false;
+        const children = this.phase1Opposition.group.getChildren() as Phaser.Physics.Arcade.Sprite[];
+        const idx = children.indexOf(opp as Phaser.Physics.Arcade.Sprite);
+        if (idx < 0) return true;
+        if (this.oppSharedState.possession === PossessionState.OPP_CARRY) {
+          return idx !== this.oppSharedState.carrierIndex;
+        }
+        if (this.oppSharedState.possession === PossessionState.LOOSE) {
+          return idx !== this.oppSharedState.chaserIndex;
+        }
+        return true;
+      },
       this,
     );
     this.physics.add.collider(this.phase1Opposition.group, this.phase1Opposition.group);
@@ -223,10 +249,18 @@ export class GameScene extends Phaser.Scene {
 
     updatePhase1OppositionUmbrella(
       this.phase1Opposition,
+      this.oppSharedState,
       body.center.x,
       body.center.y,
       puckBody.center.x,
       puckBody.center.y,
+      puckBody,
+      this.puck,
+      this.phase1Tracks.teammates.map((tm) => ({
+        x: (tm.sprite.body as Phaser.Physics.Arcade.Body).center.x,
+        y: (tm.sprite.body as Phaser.Physics.Arcade.Body).center.y,
+      })),
+      this.puckCarried,
     );
 
     this.updateCameraFollow(delta);
