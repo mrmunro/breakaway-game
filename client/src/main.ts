@@ -4,6 +4,7 @@ import { PreloadScene } from './scenes/PreloadScene';
 import { TitleScene } from './scenes/TitleScene';
 import { GameScene } from './scenes/GameScene';
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from './constants';
+import { initDevGameStatusPanel } from './utils/devGameStatusPanel';
 
 void new Phaser.Game({
   type: Phaser.AUTO,
@@ -26,3 +27,5 @@ void new Phaser.Game({
   },
   scene: [BootScene, PreloadScene, TitleScene, GameScene],
 });
+
+initDevGameStatusPanel();

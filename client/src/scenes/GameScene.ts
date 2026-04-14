@@ -64,6 +64,11 @@ import { inputState } from '../inputState';
 import { registerP1Keyboard } from '../input/p1Keyboard';
 import { setNameInputVisible } from '../dom/nameInput';
 import { attachScaleDebugOverlay } from '../utils/scaleDebugOverlay';
+import {
+  clearDevGameStatusPanel,
+  makeDevGameStatusSnapshot,
+  updateDevGameStatusPanel,
+} from '../utils/devGameStatusPanel';
 
 /** Local Arcade puck — multiplayer will use Colyseus server authority (docs/ARCHITECTURE.md). */
 export class GameScene extends Phaser.Scene {
@@ -204,6 +209,10 @@ export class GameScene extends Phaser.Scene {
     this.flipperKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     attachScaleDebugOverlay(this);
 
+    if (import.meta.env.DEV) {
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => clearDevGameStatusPanel());
+    }
+
     addFullRinkBackdrop(this);
   }
 
@@ -307,6 +316,22 @@ export class GameScene extends Phaser.Scene {
 
     this.updateCameraFollow(delta);
     this.updatePlayerOffscreenPointer();
+
+    if (import.meta.env.DEV) {
+      updateDevGameStatusPanel(
+        makeDevGameStatusSnapshot(
+          body.velocity.x,
+          body.velocity.y,
+          body.center.x,
+          body.center.y,
+          p1Angle,
+          puckBody.velocity.x,
+          puckBody.velocity.y,
+          puckBody.center.x,
+          puckBody.center.y,
+        ),
+      );
+    }
   }
 
   /** Vertical follow toward puck; clamp so the zoomed view stays inside the world. */

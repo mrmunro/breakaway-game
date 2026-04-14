@@ -3,20 +3,22 @@
  * Phase 1 player spawn (ARCHITECTURE.md): x=CENTRE_X, y=750.
  */
 export const THRUST = 800;
-export const PLAYER_DRAG = 400;
+/** Ice friction: +10% drag vs legacy (faster coast-down). */
+export const PLAYER_DRAG = 440;
 export const PLAYER_BOUNCE = 0.2;
-export const PLAYER_MAX_VELOCITY = 400;
+/** Ice friction: caps −10% vs legacy. */
+export const PLAYER_MAX_VELOCITY = 360;
 
 /** Max shot speed (full charge). Legacy alias used across docs. */
-export const PUCK_SHOOT_SPEED_MAX = 900;
+export const PUCK_SHOOT_SPEED_MAX = 810;
 /** Min shot speed (tap / low charge). */
-export const PUCK_SHOOT_SPEED_MIN = 250;
+export const PUCK_SHOOT_SPEED_MIN = 225;
 /** @deprecated Prefer PUCK_SHOOT_SPEED_MAX — kept for existing references. */
 export const PUCK_SHOOT_SPEED = PUCK_SHOOT_SPEED_MAX;
-export const MIN_SHOOT_SPEED = 50;
-export const PUCK_DRAG = 20;
+export const MIN_SHOOT_SPEED = 45;
+export const PUCK_DRAG = 22;
 export const PUCK_BOUNCE = 0.9;
-export const PUCK_MAX_VELOCITY = 1200;
+export const PUCK_MAX_VELOCITY = 1080;
 export const PUCK_RESPAWN_DELAY = 3000;
 /**
  * Distance from player centre to puck centre while carrying (along P1 blade).
@@ -31,15 +33,15 @@ export const PUCK_CHARGE_MIN_FRACTION = 0.12;
 export const PUCK_CARRY_FACING_EPSILON = 0.001;
 
 export const OPP_THRUST = 600;
-export const OPP_DRAG = 400;
-export const OPP_MAX_VELOCITY = 300;
-export const OPP_SPRINT_VELOCITY = 480;
+export const OPP_DRAG = 440;
+export const OPP_MAX_VELOCITY = 270;
+export const OPP_SPRINT_VELOCITY = 432;
 export const OPP_SPRINT_RANGE = 120;
 export const OPP_BOUNCE = 0.3;
 export const OPP_COUNT_OUTFIELD = 5;
 export const OPP_COUNT_NETMINDER = 1;
 /** px/s — opposition shot/pass release speed (see docs/hockey-sense.md). */
-export const OPP_SHOOT_SPEED = 650;
+export const OPP_SHOOT_SPEED = 585;
 /**
  * Distance from opposition carrier centre to puck centre while carrying (along stick / skate intent).
  * Direction: velocity if moving, else toward player goal mouth.
@@ -56,11 +58,11 @@ export const CHECK_THRESHOLD = 250;
 export const CHECK_STUN_DURATION = 1000;
 export const MAX_SPINNING_ENEMIES = 3;
 
-export const BREAKAWAY_BURST_SPEED = 800;
+export const BREAKAWAY_BURST_SPEED = 720;
 export const BREAKAWAY_DELTA_SCALE = 0.2;
 export const BREAKAWAY_CAMERA_ZOOM = 1.5;
 
-export const FLIPPER_SPEED = 400;
+export const FLIPPER_SPEED = 360;
 export const FLIPPER_TWEEN_DURATION = 80;
 export const FLIPPER_ANGLE_OFFSET = 45;
 /** Extra reach for Space flipper vs loose puck (px) — avoids missed taps at circle contact. */
@@ -194,7 +196,7 @@ export const PLAYER_OFFSCREEN_POINTER_MARGIN_PX = 8;
 
 /** Fixed Y — between opposition mouth and crease (see NETMINDER tuning in docs/CONSTANTS.md). */
 export const NETMINDER_Y = (OPP_GOAL_MOUTH_Y + OPP_CREASE_Y) / 2;
-export const NETMINDER_SPEED = 220;
+export const NETMINDER_SPEED = 198;
 export const NETMINDER_REACTION_LERP = 0.06;
 
 export const SCORE_DISPLAY_PHASE1_X = CENTRE_X;
@@ -230,7 +232,7 @@ export const END_PORTAL_NET_X = CENTRE_X + 100;
 export const END_PORTAL_NET_Y = 750;
 export const END_PUCK_SPAWN_Y = 720;
 
-export const PORTAL_ENTRY_SPEED = 200;
+export const PORTAL_ENTRY_SPEED = 180;
 export const PORTAL_CIRCLE_DURATION = 400;
 export const PORTAL_PLAYER_SCALE_DURATION = 300;
 export const PORTAL_PUCK_DELAY = 300;
@@ -409,8 +411,8 @@ export const LINES_BACK_X_LERP = 0.03;
 export const ZONE_RADIUS_FRONT = 80;
 export const ZONE_RADIUS_CENTRE = 65;
 export const ZONE_RADIUS_BACK = 100;
-export const ZONE_CHASE_SPEED = 200;
-export const ZONE_RETURN_SPEED = 80;
+export const ZONE_CHASE_SPEED = 180;
+export const ZONE_RETURN_SPEED = 72;
 export const OFFICE_EXCLUSION_X = CENTRE_X;
 export const OFFICE_EXCLUSION_Y = 12;
 export const OFFICE_EXCLUSION_RADIUS = 55;
