@@ -22,9 +22,16 @@ interface P2Input {
   shootPressed:     boolean;
 }
 
+// client/src/inputState.ts — initial values
 const inputState = {
   p1: { moveVector: new Phaser.Math.Vector2(), shootKeyHeld: false, flipperPressed: false },
-  p2: { trackSelectDelta: 0, trackMoveDelta: 0, flipperPressed: false },
+  p2: {
+    trackSelectDelta: 0,
+    trackMoveDelta: 0,
+    flipperPressed: false,
+    moveVector: new Phaser.Math.Vector2(),
+    shootPressed: false,
+  },
 };
 ```
 

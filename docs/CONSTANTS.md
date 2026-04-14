@@ -13,12 +13,18 @@
 ## Puck Physics
 | Constant | Value | Notes |
 |---|---|---|
-| `PUCK_SHOOT_SPEED` | `900` | Fixed speed for all shots — direction only varies |
+| `PUCK_SHOOT_SPEED_MAX` | `900` | px/s — max shot speed at full charge |
+| `PUCK_SHOOT_SPEED_MIN` | `250` | px/s — min shot speed at tap / low charge |
+| `PUCK_SHOOT_SPEED` | `900` | Deprecated alias for `PUCK_SHOOT_SPEED_MAX` |
 | `MIN_SHOOT_SPEED` | `50` | px/s — below this, fallback aim toward goal activates |
 | `PUCK_DRAG` | `20` | Near-zero — pucks slide freely |
 | `PUCK_BOUNCE` | `0.9` | High bounce for ricochets |
 | `PUCK_MAX_VELOCITY` | `1200` | px/s |
 | `PUCK_RESPAWN_DELAY` | `3000` | ms — portal puck respawn if lost off-screen |
+| `PUCK_CARRY_OFFSET_PX` | `22` | Stick-ahead offset while carrying |
+| `PUCK_CHARGE_PER_SECOND` | `1.25` | Charge 0→1 per second while X held |
+| `PUCK_CHARGE_MIN_FRACTION` | `0.12` | Floor on charge for tap shots |
+| `PUCK_CARRY_FACING_EPSILON` | `0.001` | Treat move vector as zero below this |
 
 ## Opposition Physics
 Opposition skaters share the same ice-glide model as Player 1 but with lower base stats. They sprint when chasing or evading (see phase1.md / phase3.md for trigger conditions).
@@ -89,14 +95,30 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 | `PHASE_1_WAVES` | `5` | Number of attack waves |
 | `PHASE_2_WAVES` | `5` | Number of attack waves |
 
+## Phase 1 — Wave formations & Umbrella (attack AI)
+| Constant | Value | Notes |
+|---|---|---|
+| `PHASE_1_FORMATIONS` | `['UMBRELLA','OVERLOAD','TRAP_131','UMBRELLA','OVERLOAD']` | Fixed order; type `Phase1FormationId` |
+| `PHASE1_UMBRELLA_PERIM_INSET_PX` | `12` | Perimeter row inset **into** P1 defensive zone from `PLAYER_BLUE_LINE_Y` (+Y) |
+| `PHASE1_UMBRELLA_PERIM_Y` | `PLAYER_BLUE_LINE_Y` + inset → **653** | Umbrella high row Y |
+| `PHASE1_UMBRELLA_CREASE_Y_OFFSET_PX` | `0` | Tunable offset on crease pair |
+| `PHASE1_UMBRELLA_CREASE_Y` | `PLAYER_CREASE_Y` + offset → **724** | Umbrella low row Y |
+| `PHASE1_UMBRELLA_PUCK_CHASE_WEIGHT` | `0.62` | Blend toward puck vs formation anchor |
+
+## Phase 1 — Player spawn
+| Constant | Value | Notes |
+|---|---|---|
+| `PHASE_1_P1_SPAWN_X` | `CENTRE_X` | Horizontally centred |
+| `PHASE_1_P1_SPAWN_Y` | `750` | Defensive zone start (see ARCHITECTURE.md) |
+
 ## HUD — Score Flash Display
 | Constant | Value | Notes |
 |---|---|---|
-| `SCORE_DISPLAY_PHASE1_X` | `240` | Centred |
+| `SCORE_DISPLAY_PHASE1_X` | `CENTRE_X` | Horizontally centred (`CANVAS_WIDTH` / 2) |
 | `SCORE_DISPLAY_PHASE1_Y` | `OPP_BLUE_LINE_Y + 15` | Just below opposition blue line — inside defensive zone |
-| `SCORE_DISPLAY_PHASE2_X` | `240` | Centred |
+| `SCORE_DISPLAY_PHASE2_X` | `CENTRE_X` | Horizontally centred |
 | `SCORE_DISPLAY_PHASE2_Y` | `PLAYER_BLUE_LINE_Y - 15` | Just above player blue line |
-| `SCORE_DISPLAY_PHASE3_X` | `240` | Centred |
+| `SCORE_DISPLAY_PHASE3_X` | `CENTRE_X` | Horizontally centred |
 | `SCORE_DISPLAY_PHASE3_Y` | `CENTRE_ICE_Y - 15` | Just above centre line |
 | `SCORE_DISPLAY_FONT_SIZE` | `32` | BitmapText size |
 | `SCORE_DISPLAY_PULSE_SCALE` | `1.4` | Scale on each score event pulse |
@@ -107,7 +129,7 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 ## HUD — Goals Scoreboard
 | Constant | Value | Notes |
 |---|---|---|
-| `GOALS_BOARD_X` | `240` | Top-centre of canvas |
+| `GOALS_BOARD_X` | `CENTRE_X` | Top-centre of canvas |
 | `GOALS_BOARD_Y` | `8` | Top edge, always visible |
 | `GOALS_BOARD_FONT_SIZE` | `16` | Smaller than score flash — unobtrusive |
 | `GOALS_BOARD_FLASH_REPEAT` | `2` | Number of alpha flashes on goal scored |
@@ -115,22 +137,22 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 ## Title Screen — Shoot-to-Start Nets
 | Constant | Value | Notes |
 |---|---|---|
-| `TITLE_START_NET_X` | `240` | Centre net — Start Game |
+| `TITLE_START_NET_X` | `CENTRE_X` | Centre net — Start Game |
 | `TITLE_START_NET_Y` | `780` | Near bottom of canvas |
-| `TITLE_PORTAL_NET_X` | `380` | Right net — Vibeverse portal |
+| `TITLE_PORTAL_NET_X` | `CENTRE_X + 140` | Right net — Vibeverse portal |
 | `TITLE_PORTAL_NET_Y` | `780` | |
-| `TITLE_RETURN_NET_X` | `100` | Left net — Return portal (only if ?ref= present) |
+| `TITLE_RETURN_NET_X` | `CENTRE_X - 140` | Left net — Return portal (only if ?ref= present) |
 | `TITLE_RETURN_NET_Y` | `780` | |
 | `TITLE_PUCK_SPAWN_Y` | `750` | Pucks spawn here in front of each net |
-| `TITLE_P1_SPAWN_X` | `240` | Player 1 spawns at centre ice |
-| `TITLE_P1_SPAWN_Y` | `427` | Centre line |
+| `TITLE_P1_SPAWN_X` | `CENTRE_X` | Player 1 spawns at centre ice |
+| `TITLE_P1_SPAWN_Y` | `CENTRE_ICE_Y` | Centre line (427) |
 
 ## End Screen — Shoot-to-Choose Nets
 | Constant | Value | Notes |
 |---|---|---|
-| `END_RETURN_NET_X` | `180` | Left net — Return to Title / Play Again |
+| `END_RETURN_NET_X` | `CENTRE_X - 60` | Left net — Return to Title / Play Again |
 | `END_RETURN_NET_Y` | `750` | |
-| `END_PORTAL_NET_X` | `340` | Right net — Vibeverse portal |
+| `END_PORTAL_NET_X` | `CENTRE_X + 100` | Right net — Vibeverse portal |
 | `END_PORTAL_NET_Y` | `750` | |
 | `END_PUCK_SPAWN_Y` | `720` | Pucks spawn here in front of end screen nets |
 
@@ -173,7 +195,9 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 ## Rink Dimensions
 | Constant | Value | Notes |
 |---|---|---|
-| `CANVAS_WIDTH` | (computed) | Phaser game width — `RINK_WIDTH` × `CAMERA_ZOOM` × `(1 + RINK_X_MARGIN_FRAC)` |
+| `RINK_WIDTH` | `480` | Inner ice layout width (rink coordinates 0..480) |
+| `RINK_X_MARGIN_FRAC` | `0.03` | Horizontal padding factor for letterboxed view |
+| `CANVAS_WIDTH` | (computed) | `Math.ceil(RINK_WIDTH × CAMERA_ZOOM × (1 + RINK_X_MARGIN_FRAC))` |
 | `CANVAS_HEIGHT` | `854` | Logical pixels — 9:16 |
 | `RINK_OFFSET_X` | `(CANVAS_WIDTH − RINK_WIDTH) / 2` | World **x** offset for rink-space coordinates |
 | `RINK_ART_SIZE` | `{ w: 480, h: 854 }` | Rink-only background bitmap; place at (`RINK_OFFSET_X`, 0) |
@@ -184,14 +208,19 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 | `END_BOARD_INNER_FACE_INSET_PX` | `10` | px — top/bottom **collision** inner faces shifted toward canvas edge vs `WALL_*_INNER_Y` (tune vs rink art) |
 | `BEHIND_NET_DEPTH_PX` | `40` | Tunable — ice between inner end board and **back** of goal frame (each end) |
 | `PLAYING_WIDTH` | `448` | Inner width 16..464 |
-| `CENTRE_X` | (computed) | World horizontal centre |
-| `OPP_GOAL_MOUTH_Y` | `56` | Former back line — `WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX` (mouth aligned to rink art) |
-| `OPP_GOAL_BACK_Y` | `41` | `OPP_GOAL_MOUTH_Y - GOAL_DEPTH` — deeper toward top boards |
+| `CENTRE_X` | (computed) | World horizontal centre — `CANVAS_WIDTH / 2` |
+| `CAMERA_ABOVE_CENTRE_PX` | `50` | With `CENTRE_ICE_Y` defines top of defensive camera window |
+| `CAMERA_DEFENSIVE_VIEW_TOP_Y` | `CENTRE_ICE_Y + CAMERA_ABOVE_CENTRE_PX` → **477** | Top of zoomed defensive view |
+| `CAMERA_DEFENSIVE_VIEW_HEIGHT` | `CANVAS_HEIGHT − CAMERA_DEFENSIVE_VIEW_TOP_Y` → **377** | Height of that window |
+| `CAMERA_ZOOM` | `CANVAS_HEIGHT / CAMERA_DEFENSIVE_VIEW_HEIGHT` | Applied in `GameScene` camera |
+| `CAMERA_FOLLOW_SMOOTH` | `10` | Vertical puck follow in `GameScene` |
+| `OPP_GOAL_MOUTH_Y` | `56` | Open face toward ice — `WALL_TOP_INNER_Y + BEHIND_NET_DEPTH_PX` |
+| `OPP_GOAL_BACK_Y` | `41` | `OPP_GOAL_MOUTH_Y - GOAL_DEPTH` — toward top boards |
 | `OPP_CREASE_Y` | `130` | `OPP_GOAL_MOUTH_Y + CREASE_OFFSET_FROM_MOUTH_Y` |
 | `OPP_BLUE_LINE_Y` | `213` | Opposition blue line (fixed) |
 | `CENTRE_ICE_Y` | `427` | `(OPP_BLUE_LINE_Y + PLAYER_BLUE_LINE_Y) / 2` |
 | `PLAYER_BLUE_LINE_Y` | `641` | Player blue line — visible near **bottom** of canvas in Phase 2 |
-| `PLAYER_GOAL_MOUTH_Y` | `798` | Former back line — `WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX` (mouth aligned to rink art) |
+| `PLAYER_GOAL_MOUTH_Y` | `798` | `WALL_BOTTOM_INNER_Y - BEHIND_NET_DEPTH_PX` — scoring plane / open face |
 | `PLAYER_GOAL_BACK_Y` | `813` | `PLAYER_GOAL_MOUTH_Y + GOAL_DEPTH` — deeper toward bottom boards |
 | `PLAYER_CREASE_Y` | `724` | `PLAYER_GOAL_MOUTH_Y - CREASE_OFFSET_FROM_MOUTH_Y` |
 | `PLAYER_GOAL_LINE_Y` | `798` | Same as `PLAYER_GOAL_MOUTH_Y` (scoring plane) |
@@ -201,27 +230,33 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 |---|---|---|
 | `CORNER_RADIUS` | `100` | px — arc radius; ~22% of playing width (proportional to NHL rink) |
 | `CORNER_OBSTACLE_RADIUS` | `8` | px — radius of each circular static body on the arc |
-| `CORNER_OBSTACLE_COUNT` | `3` | Per corner — placed at 22.5°, 45°, 67.5° along the arc |
-| `CORNER_TL_X` | `116` | Top-left arc centre X (= BOARD_THICKNESS + CORNER_RADIUS) |
+| `CORNER_PEG_RADIAL_INSET_PX` | `-11` | Peg arc radius = `CORNER_RADIUS` − this (pegs sit slightly outside inner ice arc) |
+| `CORNER_PEG_ARC_RADIUS` | `111` | `CORNER_RADIUS - CORNER_PEG_RADIAL_INSET_PX` |
+| `CORNER_PEGS_PER_QUARTER` | `15` | Circular statics per quarter-arc, evenly spaced including endpoints |
+| `CORNER_TL_X` | `116 + RINK_OFFSET_X` | Top-left arc centre X (world) |
 | `CORNER_TL_Y` | `116` | Top-left arc centre Y |
-| `CORNER_TR_X` | `364` | Top-right arc centre X (= 480 - BOARD_THICKNESS - CORNER_RADIUS) |
+| `CORNER_TR_X` | `364 + RINK_OFFSET_X` | Top-right arc centre X (world) |
 | `CORNER_TR_Y` | `116` | Top-right arc centre Y |
-| `CORNER_BL_X` | `116` | Bottom-left arc centre X |
+| `CORNER_BL_X` | `116 + RINK_OFFSET_X` | Bottom-left arc centre X (world) |
 | `CORNER_BL_Y` | `738` | Bottom-left arc centre Y (= 854 - BOARD_THICKNESS - CORNER_RADIUS) |
-| `CORNER_BR_X` | `364` | Bottom-right arc centre X |
+| `CORNER_BR_X` | `364 + RINK_OFFSET_X` | Bottom-right arc centre X (world) |
 | `CORNER_BR_Y` | `738` | Bottom-right arc centre Y |
-| `WALL_TOP_START_X` | `116` | Top straight wall begins here |
-| `WALL_TOP_END_X` | `364` | Top straight wall ends here |
-| `WALL_BOTTOM_START_X` | `116` | Bottom straight wall begins here |
-| `WALL_BOTTOM_END_X` | `364` | Bottom straight wall ends here |
+| `WALL_TOP_START_X` | `116 + RINK_OFFSET_X` | Top straight wall begins here (world) |
+| `WALL_TOP_END_X` | `364 + RINK_OFFSET_X` | Top straight wall ends here (world) |
+| `WALL_BOTTOM_START_X` | `116 + RINK_OFFSET_X` | Bottom straight wall begins here (world) |
+| `WALL_BOTTOM_END_X` | `364 + RINK_OFFSET_X` | Bottom straight wall ends here (world) |
+| `WALL_LEFT_INNER_X` | `16 + RINK_OFFSET_X` | Inner face of left straight board (world) |
+| `WALL_RIGHT_INNER_X` | `464 + RINK_OFFSET_X` | Inner face of right straight board (world) |
 | `WALL_SIDE_START_Y` | `116` | Side walls (left + right) begin here |
 | `WALL_SIDE_END_Y` | `738` | Side walls end here |
 
 ## Goal Structure
 | Constant | Value | Notes |
 |---|---|---|
-| `GOAL_MOUTH_WIDTH` | `60` | px — opening between inner post faces (tuned vs crease art) |
-| `GOAL_DEPTH` | `15` | px — back of frame to mouth (open face); 50% of legacy 30 px |
+| `GOAL_MOUTH_WIDTH` | `46` | px — opening between inner post faces (tuned vs crease art) |
+| `GOAL_MOUTH_ZONE_HEIGHT` | `4` | px — mouth overlap strip (scoring / overlap) |
+| `GOAL_BACK_NET_HEIGHT` | `4` | px — back-of-net rebound surface |
+| `GOAL_DEPTH` | `15` | px — back of frame to mouth (open face) |
 | `POST_LEFT_CX` | (computed) | `CENTRE_X - GOAL_MOUTH_WIDTH/2 - GOAL_POST_WIDTH` — rink-centred |
 | `POST_RIGHT_CX` | (computed) | `CENTRE_X + GOAL_MOUTH_WIDTH/2 + GOAL_POST_WIDTH` |
 | `GOAL_POST_WIDTH` | `8` | px |
@@ -234,21 +269,22 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 ## Track Layout — Phase 1
 
 ### Track 1 — Right Defender (straight)
+Rink-space X/Y below; world X = rink X + `RINK_OFFSET_X` where noted in `constants.ts`.
 | Constant | Value | Notes |
 |---|---|---|
-| `TRACK1_X` | `352` | Fixed X — one-third from right goalpost toward right board (x=464) |
+| `TRACK1_X` | `352 + RINK_OFFSET_X` | Fixed X — one-third from right goalpost toward right board |
 | `TRACK1_START_Y` | `846` | Behind goal line |
 | `TRACK1_END_Y` | `648` | Just before player blue line (y=641) |
 
 ### Track 2 — Left Defender (curved)
 | Constant | Value | Notes |
 |---|---|---|
-| `TRACK2_BASE_X` | `128` | Base X — one-third from left goalpost toward left board (x=16) |
+| `TRACK2_BASE_X` | `128 + RINK_OFFSET_X` | Base X — one-third from left goalpost toward left board |
 | `TRACK2_START_Y` | `846` | Behind goal line |
 | `TRACK2_CURVE_START_Y` | `720` | Y where straight section ends and curve begins |
-| `TRACK2_CTRL_X` | `128` | Bezier control point X (pulls curve left before swinging right) |
+| `TRACK2_CTRL_X` | `128 + RINK_OFFSET_X` | Bezier control point X |
 | `TRACK2_CTRL_Y` | `670` | Bezier control point Y |
-| `TRACK2_END_X` | `175` | End X — shifted right by ~47px toward goal centre |
+| `TRACK2_END_X` | `175 + RINK_OFFSET_X` | End X — shifted right toward goal centre |
 | `TRACK2_END_Y` | `648` | Just before player blue line (y=641) |
 
 ### Track Movement
@@ -264,31 +300,31 @@ Opposition penalty kill: triggered when Player 1 activates a Power Play. The cen
 ### Track 3 — Left Winger (Office Hours track)
 | Constant | Value | Notes |
 |---|---|---|
-| `TRACK3_START_X` | `128` | Same left-channel position as Phase 1 Track 2 |
+| `TRACK3_START_X` | `128 + RINK_OFFSET_X` | Same left-channel position as Phase 1 Track 2 |
 | `TRACK3_START_Y` | `220` | Just below opposition blue line (y=213) |
 | `TRACK3_CURVE_START_Y` | `OPP_GOAL_MOUTH_Y` | Where straight section ends — at goal mouth level |
 | `TRACK3_CP_X` | `POST_LEFT_CX` | Bezier control point X — left goalpost (pulls curve around post) |
 | `TRACK3_CP_Y` | `OPP_GOAL_MOUTH_Y` | Bezier control point Y — at goal mouth |
-| `TRACK3_END_X` | `240` | Behind goal, centred — **Office Hours position** |
+| `TRACK3_END_X` | `CENTRE_X` | Behind goal, centred — **Office Hours position** |
 | `TRACK3_END_Y` | `12` | Behind goal, between top board inner (y=16) and goal mouth |
 | `TRACK3_OFFICE_HOURS_T` | `0.98` | t threshold at which Office Hours triggers |
 
 ### Track 4 — Centre Forward
 | Constant | Value | Notes |
 |---|---|---|
-| `TRACK4_X` | `240` | Goal centre line — the slot |
+| `TRACK4_X` | `CENTRE_X` | Goal centre line — the slot |
 | `TRACK4_START_Y` | `OPP_BLUE_LINE_Y` | At opposition blue line |
-| `TRACK4_END_Y` | `OPP_CREASE_Y + 15` | Just outside crease (~175 at current tunables) |
+| `TRACK4_END_Y` | `OPP_CREASE_Y + 15` → **145** | Just outside opposition crease |
 
 ### Track 5 — Right Winger
 | Constant | Value | Notes |
 |---|---|---|
-| `TRACK5_BASE_X` | `352` | Same right-channel position as Phase 1 Track 1 |
+| `TRACK5_BASE_X` | `352 + RINK_OFFSET_X` | Same right-channel position as Phase 1 Track 1 |
 | `TRACK5_START_Y` | `220` | Just below opposition blue line |
 | `TRACK5_CURVE_START_Y` | `OPP_GOAL_MOUTH_Y + 24` | Where straight section ends — right corner approaching goal |
-| `TRACK5_CP_X` | `352` | Bezier control point X — keeps curve hugging right side |
+| `TRACK5_CP_X` | `352 + RINK_OFFSET_X` | Bezier control point X — keeps curve hugging right side |
 | `TRACK5_CP_Y` | `12` | Bezier control point Y |
-| `TRACK5_END_X` | `330` | Slight leftward drift — right corner behind goal |
+| `TRACK5_END_X` | `330 + RINK_OFFSET_X` | Slight leftward drift — right corner behind goal |
 | `TRACK5_END_Y` | `12` | Behind goal — aligned in Y with Track 3 end |
 
 ## Track Layout — Phase 3
@@ -301,9 +337,9 @@ Phase 3 uses Tracks 1, 2, 3, 5. **Track 4 is removed — Player 1 is the centre 
 ### Track 2 (Phase 3) — Left Defender Extended
 | Constant | Value | Notes |
 |---|---|---|
-| `TRACK2_P3_EXT_END_X` | `215` | End X — neutral zone, drifted right past centre |
+| `TRACK2_P3_EXT_END_X` | `215 + RINK_OFFSET_X` | End X — neutral zone, drifted right past centre |
 | `TRACK2_P3_EXT_END_Y` | `320` | End Y — midpoint between centre y=427 and opp blue line y=213 |
-| `TRACK2_P3_EXT_CP_X` | `175` | Extension Bezier control X — keeps curve upward, drifts right near end |
+| `TRACK2_P3_EXT_CP_X` | `175 + RINK_OFFSET_X` | Extension Bezier control X |
 | `TRACK2_P3_EXT_CP_Y` | `400` | Extension Bezier control Y |
 
 ### Track 3 (Phase 3) — unchanged from Phase 2
@@ -313,7 +349,7 @@ Phase 3 uses Tracks 1, 2, 3, 5. **Track 4 is removed — Player 1 is the centre 
 | Constant | Value | Notes |
 |---|---|---|
 | `TRACK5_P3_START_Y` | `641` | Player blue line — new start point for Phase 3 |
-| `TRACK5_P3_END_X` | `330` | Same end as Phase 2 Track 5 |
+| `TRACK5_P3_END_X` | `330 + RINK_OFFSET_X` | Same end as Phase 2 Track 5 |
 | `TRACK5_P3_END_Y` | `12` | Same end as Phase 2 Track 5 |
 
 ### activeEnemyMode maxT Clamps (starting values — tune after playtesting)
@@ -337,8 +373,8 @@ Phase 3 uses Tracks 1, 2, 3, 5. **Track 4 is removed — Player 1 is the centre 
 ### Shared Formation Geometry (all 3 formations)
 | Constant | Value | Notes |
 |---|---|---|
-| `FORM_LEFT_X` | `155` | Left front/back defender X — just outside left goalpost |
-| `FORM_RIGHT_X` | `325` | Right front/back defender X — just outside right goalpost |
+| `FORM_LEFT_X` | `155 + RINK_OFFSET_X` | Left front/back defender X — just outside left goalpost (world) |
+| `FORM_RIGHT_X` | `325 + RINK_OFFSET_X` | Right front/back defender X — just outside right goalpost (world) |
 | `FORM_FRONT_Y` | `OPP_CREASE_Y` | Front pair Y — at crease edge |
 | `FORM_CENTRE_Y` | `OPP_CREASE_Y + 15` | Fifth player Y — just ahead of crease |
 | `FORM_BACK_Y` | `OPP_BLUE_LINE_Y - 32` | Back pair Y — inside zone below blue line |
@@ -359,8 +395,8 @@ Phase 3 uses Tracks 1, 2, 3, 5. **Track 4 is removed — Player 1 is the centre 
 | `LINES_FRONT_MIN_Y` | `OPP_CREASE_Y` | Front line cannot advance past crease |
 | `LINES_BACK_MIN_Y` | `OPP_CREASE_Y` | Back line cannot advance past front line start |
 | `LINES_BACK_MAX_Y` | `213` | Back line cannot retreat past blue line |
-| `LINES_BACK_CENTRE_MIN_X` | `130` | Back line lateral left limit |
-| `LINES_BACK_CENTRE_MAX_X` | `350` | Back line lateral right limit |
+| `LINES_BACK_CENTRE_MIN_X` | `130 + RINK_OFFSET_X` | Back line lateral left limit (world) |
+| `LINES_BACK_CENTRE_MAX_X` | `350 + RINK_OFFSET_X` | Back line lateral right limit (world) |
 | `LINES_BACK_SPREAD` | `85` | px — half-width between back line players |
 | `LINES_FRONT_Y_OFFSET` | `10` | px behind puck for front line target |
 | `LINES_BACK_Y_OFFSET` | `40` | px behind puck for back line target |
@@ -376,7 +412,7 @@ Phase 3 uses Tracks 1, 2, 3, 5. **Track 4 is removed — Player 1 is the centre 
 | `ZONE_RADIUS_BACK` | `100` | px — back defender zone radius (larger to cover corners) |
 | `ZONE_CHASE_SPEED` | `200` | px/s — speed when chasing puck inside zone |
 | `ZONE_RETURN_SPEED` | `80` | px/s — speed when drifting back to zone centre |
-| `OFFICE_EXCLUSION_X` | `240` | Office exclusion zone centre X |
+| `OFFICE_EXCLUSION_X` | `CENTRE_X` | Office exclusion zone centre X |
 | `OFFICE_EXCLUSION_Y` | `12` | Office exclusion zone centre Y |
 | `OFFICE_EXCLUSION_RADIUS` | `55` | px — no defender may enter this radius around the office |
 
@@ -437,18 +473,18 @@ These apply wherever checking occurs (Phase 1 defense; Phase 2 and 3 when opposi
 ## Player & Puck Sizes
 | Constant | Value | Notes |
 |---|---|---|
-| `PLAYER1_SPRITE_SIZE` | `28` | px square |
-| `PLAYER1_BODY_SIZE` | `24` | px square — physics body slightly smaller than sprite |
+| `PLAYER1_SPRITE_SIZE` | `24` | px square |
+| `PLAYER1_BODY_SIZE` | `20` | px — `PLAYER1_BODY_RADIUS` = 10; **`body.setCircle(10)`** |
 | `OPP_SPRITE_SIZE` | `24` | px square |
-| `OPP_BODY_SIZE` | `20` | px square |
+| `OPP_BODY_SIZE` | `20` | px — outfield uses **`body.setCircle(10)`** |
 | `PUCK_SPRITE_DIAMETER` | `14` | px |
-| `PUCK_BODY_DIAMETER` | `12` | px |
+| `PUCK_BODY_DIAMETER` | `12` | px — **`body.setCircle(6)`** |
 
 ## Entity Physics Summary
 | Entity | Drag | Bounce | MaxVelocity |
 |---|---|---|---|
 | Player 1 | 400 | 0.2 | 400 |
 | Puck | 20 | 0.9 | 1200 |
-| Boards | N/A | 0.8 | N/A (static) |
+| Boards | N/A | — | N/A (static rectangles + corner pegs) |
 | Stick (active) | N/A | N/A | N/A (static — impulse applied to puck only) |
 | Spinning enemy | 600 | 0.7 | 800 |

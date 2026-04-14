@@ -3,12 +3,12 @@
 # Also load: ARCHITECTURE.md (coordinate system, FSM), controls.md (checking trigger), CONSTANTS.md, rink.md (track definitions)
 
 ## Overview
-- Single-end ice. Defensive zone only. Player's goal at the bottom of screen (`PLAYER_GOAL_MOUTH_Y`, y=798 — see `constants.ts`).
-- Opposition attacks from top of screen (y=0) downward toward player's goal.
+- Single-end ice. Defensive zone only. Player's goal at the bottom of screen (`PLAYER_GOAL_MOUTH_Y` = **798** — see `client/src/constants.ts`).
+- Opposition attacks from top of screen downward toward the player goal.
 - Player 1 plays bottom-to-top (W/↑ = toward opposition). Coordinate system never changes.
-- Blue line at y=213 — near the top of the canvas. Opponents enter the zone by crossing this line downward.
+- **`OPP_BLUE_LINE_Y` (213)** — near the top of the canvas; opponents enter the zone by crossing this line downward (toward larger Y). **`PLAYER_BLUE_LINE_Y` (641)** — player defensive-zone blue line; Umbrella perimeter anchors sit just inside this line toward the player goal (see Umbrella implementation below).
 - **2 defensive tracks** in Phase 1. See `rink.md` for path definitions and movement implementation.
-- 5 waves. Lose a life on each opposition goal. Lives pool is shared with Phase 3.
+- **5 waves** (`PHASE_1_WAVES`). Lose a life on each opposition goal. Lives pool is shared with Phase 3.
 - Phase ends when all 5 waves are complete. Transition to Phase 2 via fade (see ARCHITECTURE.md).
 
 ## Phase 1 Tracks
@@ -61,7 +61,14 @@ Fixed order — no randomisation. Recycling via `waveIndex % formations.length`:
 | 4 | Overload (recycled) |
 
 ```typescript
-const PHASE_1_FORMATIONS = ['UMBRELLA', 'OVERLOAD', 'TRAP_131', 'UMBRELLA', 'OVERLOAD'];
+// client/src/constants.ts — matches docs
+export const PHASE_1_FORMATIONS = [
+  'UMBRELLA',
+  'OVERLOAD',
+  'TRAP_131',
+  'UMBRELLA',
+  'OVERLOAD',
+] as const;
 // Access: PHASE_1_FORMATIONS[waveIndex % PHASE_1_FORMATIONS.length]
 ```
 
@@ -71,6 +78,12 @@ const PHASE_1_FORMATIONS = ['UMBRELLA', 'OVERLOAD', 'TRAP_131', 'UMBRELLA', 'OVE
 - 3 attackers at the perimeter (blue line/half-boards)
 - 2 near the crease
 - Creates a wide arc — player must intercept from multiple angles
+
+**Implemented (wave 0 only — `client/src/game/phase1OppositionUmbrella.ts`):**
+- Five outfield skaters (`OPP_COUNT_OUTFIELD`): **perimeter** row at **`PHASE1_UMBRELLA_PERIM_Y`** = `PLAYER_BLUE_LINE_Y` + `PHASE1_UMBRELLA_PERIM_INSET_PX` (default **653**), lateral positions `FORM_LEFT_X`, `CENTRE_X`, `FORM_RIGHT_X` (world space includes `RINK_OFFSET_X`); **crease** pair at **`PHASE1_UMBRELLA_CREASE_Y`** (= `PLAYER_CREASE_Y` + optional offset), `POST_LEFT_CX` / `POST_RIGHT_CX`.
+- Movement: Arcade circle bodies (`OPP_BODY_SIZE`), `OPP_THRUST` + `OPP_DRAG`, sprint cap via `OPP_SPRINT_RANGE` / `OPP_SPRINT_VELOCITY` / `OPP_MAX_VELOCITY`.
+- Steering blends toward the **puck** and toward the role anchor: **`PHASE1_UMBRELLA_PUCK_CHASE_WEIGHT`** (default **0.62**) toward puck, remainder toward anchor — see `updatePhase1OppositionUmbrella` in the same module.
+- Wired in `GameScene`: colliders with boards, goals, track teammates, Player 1, puck (puck collider skipped while carried); **no** checking overlap, possession, or scoring yet.
 
 ### The Overload
 - All attackers crowd one side of the ice

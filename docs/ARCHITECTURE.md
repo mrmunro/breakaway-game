@@ -36,7 +36,7 @@ export function makeRect(scene: Phaser.Scene, w: number, h: number, color: numbe
 
 | Entity | Shape | Colour |
 |---|---|---|
-| Player 1 | 28×28 square | `0x00aaff` (blue) |
+| Player 1 | 24×24 square (`PLAYER1_SPRITE_SIZE`) | `0x00aaff` (blue) |
 | Track teammate / P2 | 24×24 square | `0x00ff88` (green) |
 | Opposition outfield | 24×24 square | `0xff4444` (red) |
 | Netminder | 28×28 square | `0xff8800` (orange) |
@@ -72,9 +72,9 @@ Player 1 ALWAYS plays bottom-to-top. W/↑ = "toward opposition goal" in every p
 
 | Phase | Background | Player's goal | Opposition goal | Blue line(s) visible | Blue line Y |
 |---|---|---|---|---|---|
-| Phase 1 — Defense | Defensive zone only | y=768 (bottom) | Off-screen above | 1 — near top of canvas | y=213 |
-| Phase 2 — Attack | Offensive zone only | Off-screen below | y=86 (top) | 1 — **near bottom of canvas** | y=641 |
-| Phase 3 — Full Ice | Full rink | y=768 (bottom) | y=86 (top) | 2 | y=213 and y=641 |
+| Phase 1 — Defense | Defensive zone only | `PLAYER_GOAL_MOUTH_Y` (798) | `OPP_GOAL_MOUTH_Y` (56) | 1 — near top of canvas | `OPP_BLUE_LINE_Y` 213 |
+| Phase 2 — Attack | Offensive zone only | Off-screen below | `OPP_GOAL_MOUTH_Y` (56) | 1 — **near bottom of canvas** | `PLAYER_BLUE_LINE_Y` 641 |
+| Phase 3 — Full Ice | Full rink | `PLAYER_GOAL_MOUTH_Y` (798) | `OPP_GOAL_MOUTH_Y` (56) | 2 | 213 and 641 |
 
 **Phase 2 blue line is near the bottom of the screen.** Player 1 enters from below crossing y=641 and attacks upward. This is consistent with the fixed coordinate system — y=641 is always the player-side blue line regardless of phase.
 
@@ -89,18 +89,19 @@ Player 1 ALWAYS plays bottom-to-top. W/↑ = "toward opposition goal" in every p
 
 No `scene.restart`. The same `GameScene` runs throughout.
 
-**Player 1 spawn positions:**
-- Phase 1: x=240, y=750 — just in front of player's crease
-- Phase 2: x=240, y=680 — just inside offensive zone, below blue line at y=641
-- Phase 3: x=240, y=750 — same as Phase 1
+**Player 1 spawn positions** (`PHASE_1_P1_SPAWN_*` in `client/src/constants.ts` — horizontal centre is `CENTRE_X`, not a fixed rink x=240, because `CANVAS_WIDTH` > `RINK_WIDTH`):
+- Phase 1: `PHASE_1_P1_SPAWN_X` = `CENTRE_X`, `PHASE_1_P1_SPAWN_Y` = 750 — just in front of player crease
+- Phase 2: (planned) centre X, y=680 — just inside offensive zone, below `PLAYER_BLUE_LINE_Y` (641)
+- Phase 3: same as Phase 1 spawn Y when used
 
 ## Screen Scaling
+Phaser game size uses **`CANVAS_WIDTH`** × **`CANVAS_HEIGHT`** from `constants.ts` (`CANVAS_HEIGHT` = 854; `CANVAS_WIDTH` is computed from `RINK_WIDTH`, `CAMERA_ZOOM`, and `RINK_X_MARGIN_FRAC` so the zoomed defensive view fits the full rink width). Example:
 ```typescript
 scale: {
   mode:         Phaser.Scale.FIT,
   autoCenter:   Phaser.Scale.CENTER_BOTH,
-  width:        480,
-  height:       854,
+  width:        CANVAS_WIDTH,
+  height:       CANVAS_HEIGHT,
   expandParent: true,
 }
 ```
