@@ -302,6 +302,15 @@ Rink-space X/Y below; world X = rink X + `RINK_OFFSET_X` where noted in `constan
 | `TRACK2_END_X` | `175 + RINK_OFFSET_X` | End X — shifted right toward goal centre |
 | `TRACK2_END_Y` | `648` | Just before player blue line (y=641) |
 
+### P1 netminder — horizontal (Phase 1)
+| Constant | Value | Notes |
+|---|---|---|
+| `P1_NETMINDER_TRACK_POST_EXTEND_PX` | `10` | Track extends this far past each goal **post centre** (`POST_LEFT_CX` / `POST_RIGHT_CX`) |
+| `P1_NETMINDER_GOAL_LINE_INSET_PX` | `8` | Track Y is `PLAYER_GOAL_MOUTH_Y` minus this (toward centre ice) |
+| `P1_NETMINDER_TRACK_Y` | derived | Fixed Y for horizontal path |
+| `P1_NETMINDER_TRACK_X_MIN` | `POST_LEFT_CX − P1_NETMINDER_TRACK_POST_EXTEND_PX` | Left end of rod |
+| `P1_NETMINDER_TRACK_X_MAX` | `POST_RIGHT_CX + P1_NETMINDER_TRACK_POST_EXTEND_PX` | Right end of rod |
+
 ### Track Movement
 | Constant | Value | Notes |
 |---|---|---|

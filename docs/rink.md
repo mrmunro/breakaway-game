@@ -244,7 +244,7 @@ Every collision generates points — goalposts are scoring opportunities, not ju
 
 ## Track Layout — Phase 1 (Defensive Zone)
 
-Phase 1 has **2 tracks**, modelled on the Stiga Playoff Hockey defensive configuration. Both tracks run vertically (along the Y axis) in our portrait canvas, from behind the player's goal line upward to just before the player blue line (y=641).
+Phase 1 has **3 tracks**: two modelled on the Stiga Playoff Hockey defensive configuration (vertical rods from behind the player's goal line upward to just before the player blue line, y=641), plus a **horizontal P1 netminder** track just in front of the player goal mouth.
 
 **Geometry reference (rink space 0..480; paths in code add `RINK_OFFSET_X` to X):**
 - Post centres: `POST_LEFT_CX` / `POST_RIGHT_CX` (see `GOAL_MOUTH_WIDTH` = 46, `GOAL_POST_WIDTH` = 8)
@@ -291,6 +291,25 @@ const track2 = new Phaser.Curves.Path(TRACK2_BASE_X, TRACK2_START_Y);
 track2.lineTo(TRACK2_BASE_X, TRACK2_CURVE_START_Y);
 track2.quadraticBezierTo(TRACK2_END_X, TRACK2_END_Y, TRACK2_CTRL_X, TRACK2_CTRL_Y);
 ```
+
+---
+
+### P1 netminder — horizontal track
+
+| Property | Value |
+|---|---|
+| Fixed Y | `P1_NETMINDER_TRACK_Y` — slightly toward centre ice from `PLAYER_GOAL_MOUTH_Y` (see `P1_NETMINDER_GOAL_LINE_INSET_PX` in `constants.ts`) |
+| Start X | `P1_NETMINDER_TRACK_X_MIN` — `POST_LEFT_CX` − 10 px (world space) |
+| End X | `P1_NETMINDER_TRACK_X_MAX` — `POST_RIGHT_CX` + 10 px |
+| Shape | **Straight horizontal** — skates left/right only |
+| AI | Lerp-smoothed `t` from 0 (left) to 1 (right) tracking **puck X** (same `TRACK_AI_LERP` as other Phase 1 track AI) |
+
+```typescript
+const p1Netminder = new Phaser.Curves.Path(P1_NETMINDER_TRACK_X_MIN, P1_NETMINDER_TRACK_Y);
+p1Netminder.lineTo(P1_NETMINDER_TRACK_X_MAX, P1_NETMINDER_TRACK_Y);
+```
+
+Uses the `netminder` placeholder sprite (28×28); physics matches other track rods (circle body, immovable).
 
 ---
 

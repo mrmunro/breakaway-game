@@ -7,28 +7,29 @@
 - Opposition attacks from top of screen downward toward the player goal.
 - Player 1 plays bottom-to-top (W/↑ = toward opposition). Coordinate system never changes.
 - **`OPP_BLUE_LINE_Y` (213)** — near the top of the canvas; opponents enter the zone by crossing this line downward (toward larger Y). **`PLAYER_BLUE_LINE_Y` (641)** — player defensive-zone blue line; Umbrella perimeter anchors sit just inside this line toward the player goal (see Umbrella implementation below).
-- **2 defensive tracks** in Phase 1. See `rink.md` for path definitions and movement implementation.
+- **3 tracks** in Phase 1: **2 defensive rods** (vertical paths) plus **1 P1 netminder** (horizontal path in front of the player goal). See `rink.md` for path definitions and movement implementation.
 - **5 waves** (`PHASE_1_WAVES`). Lose a life on each opposition goal. Lives pool is shared with Phase 3.
 - Phase ends when all 5 waves are complete. Transition to Phase 2 via fade (see ARCHITECTURE.md).
 
 ## Phase 1 Tracks
-Two tracks modelled on Stiga Playoff Hockey defensive layout. Both run from behind the player goal upward to just before the blue line. Track position uses path-following (`t` value 0→1); see `rink.md` for full implementation.
+Two defensive tracks modelled on Stiga Playoff Hockey defensive layout run from behind the player goal upward to just before the blue line. A third track places the **P1 netminder** on a horizontal line just in front of the player goal mouth. Track position uses path-following (`t` value 0→1); see `rink.md` for full implementation.
 
 | Track | Side | X range | Y range | Shape |
 |---|---|---|---|---|
 | Track 1 — Right Defender | Right of goal | x=352 (fixed) | y=846 → y=648 | Straight |
 | Track 2 — Left Defender | Left of goal | x=128 → x=175 | y=846 → y=648 | Curved rightward near blue line |
+| P1 netminder | In front of player goal | post centres ±10 px (`P1_NETMINDER_TRACK_X_MIN` … `P1_NETMINDER_TRACK_X_MAX`) | fixed `P1_NETMINDER_TRACK_Y` | Straight horizontal |
 
 **Track 1** covers the right channel. Positioned one-third of the way from the right goalpost to the right board. Blocks right-side shots and cross-ice passes when positioned low.
 
 **Track 2** covers the left channel with extended reach. Starts one-third from the left goalpost to the left board. Runs straight until approximately y=720 then curves rightward, finishing at x=175 by y=648. The curve positions the teammate closer to the front-of-net centre at full extension — effective for deflecting shots across the crease.
 
-**AI track behaviour:** Each track teammate uses a lerp-smoothed position along the path, tracking the puck's Y position. See `rink.md` — Track Movement section.
+**AI track behaviour:** Defensive tracks (1 and 2) use a lerp-smoothed `t` along the path, tracking the puck's **Y** position. The P1 netminder tracks the puck's **X** position laterally on its horizontal path (`TRACK_AI_LERP`). See `rink.md` — Track Movement section.
 
-**P2 human control:** P2 selects a track (key 1 or 2, or ←/→), then moves the selected teammate with ↑/↓. The unselected track reverts to AI control. Flipper activates with Space.
+**P2 human control:** P2 selects a defensive track (key 1 or 2, or ←/→), then moves the selected teammate with ↑/↓. The unselected defensive track reverts to AI control. The P1 netminder track is AI-only until P2 bindings include it. Flipper activates with Space.
 
 ## Opposition Behaviour
-**Always 5 outfield players. No netminder in Phase 1** (player's goal is defended by track teammates and Player 1). See `CONSTANTS.md` for speed values (`OPP_MAX_VELOCITY`, `OPP_SPRINT_VELOCITY`).
+**Always 5 outfield players. No opposition netminder in Phase 1** — the computer-controlled goalie at the far end appears from Phase 2 onward. The **player** goal is defended by Player 1, the two defensive track teammates, and the **P1 netminder** track sprite in front of the net. See `CONSTANTS.md` for speed values (`OPP_MAX_VELOCITY`, `OPP_SPRINT_VELOCITY`).
 
 - Semi-free movement following Phaser.Paths set by formation/tactic.
 - **Sprint trigger:** any opposition player within `OPP_SPRINT_RANGE` (120 px) of Player 1 or the puck accelerates to `OPP_SPRINT_VELOCITY` (480 px/s). Outside range: moves at `OPP_MAX_VELOCITY` (300 px/s).

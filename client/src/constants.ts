@@ -325,6 +325,14 @@ export const TRACK2_CTRL_Y = 670;
 export const TRACK2_END_X = 175 + RINK_OFFSET_X;
 export const TRACK2_END_Y = 648;
 
+/** Phase 1 — P1 netminder: horizontal rod just in front of player goal mouth (see docs/rink.md). */
+export const P1_NETMINDER_TRACK_POST_EXTEND_PX = 10;
+/** Inset from `PLAYER_GOAL_MOUTH_Y` toward centre ice (smaller Y). */
+export const P1_NETMINDER_GOAL_LINE_INSET_PX = 8;
+export const P1_NETMINDER_TRACK_Y = PLAYER_GOAL_MOUTH_Y - P1_NETMINDER_GOAL_LINE_INSET_PX;
+export const P1_NETMINDER_TRACK_X_MIN = POST_LEFT_CX - P1_NETMINDER_TRACK_POST_EXTEND_PX;
+export const P1_NETMINDER_TRACK_X_MAX = POST_RIGHT_CX + P1_NETMINDER_TRACK_POST_EXTEND_PX;
+
 export const TRACK_MAX_T_SPEED = 0.0015;
 export const TRACK_ACCEL = 0.003;
 export const TRACK_DECEL = 0.008;

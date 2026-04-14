@@ -23,6 +23,9 @@ import {
   TRACK2_END_Y,
   TRACK2_START_Y,
   TRACK_AI_LERP,
+  P1_NETMINDER_TRACK_X_MAX,
+  P1_NETMINDER_TRACK_X_MIN,
+  P1_NETMINDER_TRACK_Y,
 } from '../constants';
 import {
   computeStickAngleToward,
@@ -35,11 +38,15 @@ import {
 /** Circle radius for track teammate physics (matches ~OPP_BODY_SIZE). */
 export const TRACK_TEAMMATE_BODY_RADIUS = OPP_BODY_SIZE / 2;
 
+/** How AI maps puck position → path parameter `t`. */
+export type TrackPathKind = 'puckYStraight' | 'puckYCurved' | 'puckX';
+
 export interface TrackPathState {
   path: Phaser.Curves.Path;
   t: number;
   minT: number;
   maxT: number;
+  kind: TrackPathKind;
 }
 
 export interface TrackTeammateHandle {
@@ -53,11 +60,15 @@ export interface TrackTeammateHandle {
 
 export interface Phase1TracksHandles {
   teammates: TrackTeammateHandle[];
-  paths: [Phaser.Curves.Path, Phaser.Curves.Path];
+  paths: readonly [Phaser.Curves.Path, Phaser.Curves.Path, Phaser.Curves.Path];
 }
 
 /** World-space Phase 1 paths (constants already include `RINK_OFFSET_X` on X). */
-export function createPhase1TrackPaths(): [Phaser.Curves.Path, Phaser.Curves.Path] {
+export function createPhase1TrackPaths(): readonly [
+  Phaser.Curves.Path,
+  Phaser.Curves.Path,
+  Phaser.Curves.Path,
+] {
   const track1 = new Phaser.Curves.Path(TRACK1_X, TRACK1_START_Y);
   track1.lineTo(TRACK1_X, TRACK1_END_Y);
 
@@ -65,7 +76,10 @@ export function createPhase1TrackPaths(): [Phaser.Curves.Path, Phaser.Curves.Pat
   track2.lineTo(TRACK2_BASE_X, TRACK2_CURVE_START_Y);
   track2.quadraticBezierTo(TRACK2_END_X, TRACK2_END_Y, TRACK2_CTRL_X, TRACK2_CTRL_Y);
 
-  return [track1, track2];
+  const p1Netminder = new Phaser.Curves.Path(P1_NETMINDER_TRACK_X_MIN, P1_NETMINDER_TRACK_Y);
+  p1Netminder.lineTo(P1_NETMINDER_TRACK_X_MAX, P1_NETMINDER_TRACK_Y);
+
+  return [track1, track2, p1Netminder];
 }
 
 /** Track 1 is vertical: y decreases linearly with t. */
@@ -102,6 +116,16 @@ export function yToT(path: Phaser.Curves.Path, puckY: number, straightVertical: 
   return yToTTrack2(path, puckY);
 }
 
+/** Horizontal track: `t` increases with X from path start to end. */
+export function puckXToTHorizontal(path: Phaser.Curves.Path, puckX: number): number {
+  const x0 = path.getPoint(0).x;
+  const x1 = path.getPoint(1).x;
+  if (Math.abs(x1 - x0) < 1e-6) return 0;
+  if (puckX <= x0) return 0;
+  if (puckX >= x1) return 1;
+  return (puckX - x0) / (x1 - x0);
+}
+
 function syncSpriteToTrack(handle: TrackTeammateHandle): void {
   const { path, t } = handle.track;
   const pos = path.getPoint(t);
@@ -129,9 +153,19 @@ function syncTrackStick(
 }
 
 export function updateTrackAi(handles: TrackTeammateHandle[], puckCx: number, puckCy: number): void {
-  handles.forEach((h, i) => {
-    const straight = i === 0;
-    let targetT = yToT(h.track.path, puckCy, straight);
+  handles.forEach((h) => {
+    let targetT: number;
+    switch (h.track.kind) {
+      case 'puckYStraight':
+        targetT = yToT(h.track.path, puckCy, true);
+        break;
+      case 'puckYCurved':
+        targetT = yToT(h.track.path, puckCy, false);
+        break;
+      case 'puckX':
+        targetT = puckXToTHorizontal(h.track.path, puckCx);
+        break;
+    }
     targetT = Phaser.Math.Clamp(targetT, h.track.minT, h.track.maxT);
     h.track.t = Phaser.Math.Linear(h.track.t, targetT, TRACK_AI_LERP);
     syncSpriteToTrack(h);
@@ -139,16 +173,36 @@ export function updateTrackAi(handles: TrackTeammateHandle[], puckCx: number, pu
   });
 }
 
+const PHASE1_TRACK_SETUP: readonly {
+  texture: 'teammate' | 'netminder';
+  kind: TrackPathKind;
+  initialT: number;
+}[] = [
+  { texture: 'teammate', kind: 'puckYStraight', initialT: 0 },
+  { texture: 'teammate', kind: 'puckYCurved', initialT: 0 },
+  { texture: 'netminder', kind: 'puckX', initialT: 0.5 },
+];
+
 export function createPhase1TrackTeammates(
   scene: Phaser.Scene,
-  paths: [Phaser.Curves.Path, Phaser.Curves.Path],
+  paths: readonly [Phaser.Curves.Path, Phaser.Curves.Path, Phaser.Curves.Path],
 ): Phase1TracksHandles {
   const teammates: TrackTeammateHandle[] = [];
-  const [pathA, pathB] = paths;
 
-  for (const path of [pathA, pathB]) {
-    const start = path.getPoint(0);
-    const sprite = scene.physics.add.sprite(start.x, start.y, 'teammate');
+  const configs: {
+    path: Phaser.Curves.Path;
+    texture: 'teammate' | 'netminder';
+    kind: TrackPathKind;
+    initialT: number;
+  }[] = [
+    { path: paths[0], ...PHASE1_TRACK_SETUP[0]! },
+    { path: paths[1], ...PHASE1_TRACK_SETUP[1]! },
+    { path: paths[2], ...PHASE1_TRACK_SETUP[2]! },
+  ];
+
+  for (const { path, ...setup } of configs) {
+    const start = path.getPoint(setup.initialT);
+    const sprite = scene.physics.add.sprite(start.x, start.y, setup.texture);
     sprite.setDepth(DEPTH_PLAYFIELD_ENTITIES);
     const body = sprite.body as Phaser.Physics.Arcade.Body;
     body.setCircle(TRACK_TEAMMATE_BODY_RADIUS);
@@ -159,9 +213,10 @@ export function createPhase1TrackTeammates(
 
     const track: TrackPathState = {
       path,
-      t: 0,
+      t: setup.initialT,
       minT: 0,
       maxT: 1,
+      kind: setup.kind,
     };
     const stickRect = scene.add.rectangle(
       start.x,
