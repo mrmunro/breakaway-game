@@ -31,6 +31,12 @@ import {
   STICK_WIDTH_PX,
 } from '../constants';
 import {
+  collectOppEligibility,
+  DATA_OPP_ELIMINATED,
+  DATA_OPP_SPINNING,
+  DATA_OPP_STUN_FREEZE_UNTIL,
+} from './phase1Checking';
+import {
   findPassTargetIndex,
   hasClearShotLane,
   type Vec2,
@@ -39,7 +45,7 @@ import type { RinkHandles } from './createRink';
 import {
   collectSkaterCentres,
   designateChaser,
-  getPressureIndices,
+  getPressureIndicesMasked,
   steerToward,
 } from './phase1OppositionSteering';
 import {
@@ -184,7 +190,13 @@ function fireShotTowardGoal(
   puckBody.setVelocity((dx / dist) * OPP_SHOOT_SPEED, (dy / dist) * OPP_SHOOT_SPEED);
   sharedState.possession = PossessionState.LOOSE;
   sharedState.carrierIndex = -1;
-  designateChaser(collectSkaterCentres(children), { x: puckBody.center.x, y: puckBody.center.y }, sharedState);
+  const eligShot = collectOppEligibility(children);
+  designateChaser(
+    collectSkaterCentres(children),
+    { x: puckBody.center.x, y: puckBody.center.y },
+    sharedState,
+    eligShot,
+  );
 }
 
 function firePassToward(
@@ -202,20 +214,40 @@ function firePassToward(
   puckBody.setVelocity((dx / dist) * OPP_SHOOT_SPEED, (dy / dist) * OPP_SHOOT_SPEED);
   sharedState.possession = PossessionState.LOOSE;
   sharedState.carrierIndex = -1;
-  designateChaser(collectSkaterCentres(children), { x: puckBody.center.x, y: puckBody.center.y }, sharedState);
+  const eligPass = collectOppEligibility(children);
+  designateChaser(
+    collectSkaterCentres(children),
+    { x: puckBody.center.x, y: puckBody.center.y },
+    sharedState,
+    eligPass,
+  );
 }
 
 function resolveSkaterStates(
   children: Phaser.Physics.Arcade.Sprite[],
   sharedState: OppositionSharedState,
   puck: Vec2,
+  nowMs: number,
 ): SkaterState[] {
-  const positions = collectSkaterCentres(children);
   const n = children.length;
   const out: SkaterState[] = new Array(n);
 
   for (let i = 0; i < n; i++) {
-    if (children[i]!.getData(DATA_STUNNED) === true) {
+    const spr = children[i]!;
+    if (spr.getData(DATA_OPP_ELIMINATED) === true) {
+      out[i] = SkaterState.ELIMINATED;
+      continue;
+    }
+    const freezeUntil = spr.getData(DATA_OPP_STUN_FREEZE_UNTIL) as number | undefined;
+    if (typeof freezeUntil === 'number' && freezeUntil > 0 && nowMs < freezeUntil) {
+      out[i] = SkaterState.CHECK_STUN_FROZEN;
+      continue;
+    }
+    if (spr.getData(DATA_OPP_SPINNING) === true) {
+      out[i] = SkaterState.SPINNING;
+      continue;
+    }
+    if (spr.getData(DATA_STUNNED) === true) {
       out[i] = SkaterState.STUNNED;
       continue;
     }
@@ -229,7 +261,14 @@ function resolveSkaterStates(
         break;
       }
       case PossessionState.P1_CARRY: {
-        const pressure = getPressureIndices(positions, puck, OPP_P1_PRESSURE_COUNT);
+        const positions = collectSkaterCentres(children);
+        const eligible = collectOppEligibility(children);
+        const pressure = getPressureIndicesMasked(
+          positions,
+          puck,
+          OPP_P1_PRESSURE_COUNT,
+          eligible,
+        );
         out[i] = pressure.has(i) ? SkaterState.PRESSURING : SkaterState.IN_FORMATION;
         break;
       }
@@ -247,6 +286,7 @@ function handleCarrierCarrying(
   playerCx: number,
   playerCy: number,
   trackerCentres: Vec2[],
+  nowMs: number,
 ): void {
   if (sharedState.possession !== PossessionState.OPP_CARRY || sharedState.carrierIndex < 0) return;
   const ci = sharedState.carrierIndex;
@@ -255,7 +295,7 @@ function handleCarrierCarrying(
   const states = resolveSkaterStates(children, sharedState, {
     x: puckBody.center.x,
     y: puckBody.center.y,
-  });
+  }, nowMs);
   const blockers: Vec2[] = [{ x: playerCx, y: playerCy }, ...trackerCentres];
   if (
     hasClearShotLane(body.center.y, CENTRE_X, PLAYER_GOAL_MOUTH_Y, OPP_SHOT_LANE_HALF_WIDTH, blockers)
@@ -288,16 +328,43 @@ export function updatePhase1OppositionUmbrella(
   puckSprite: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody,
   trackerCentres: Vec2[],
   puckCarriedByP1: boolean,
+  nowMs: number,
 ): void {
   const children = handles.group.getChildren() as Phaser.Physics.Arcade.Sprite[];
   const puckVec: Vec2 = { x: puckCx, y: puckCy };
+  const elig = (): boolean[] => collectOppEligibility(children);
+
+  for (const spr of children) {
+    const u = spr.getData(DATA_OPP_STUN_FREEZE_UNTIL) as number | undefined;
+    if (typeof u === 'number' && u > 0 && nowMs >= u) {
+      spr.setData(DATA_OPP_STUN_FREEZE_UNTIL, 0);
+    }
+  }
 
   if (puckCarriedByP1) {
     sharedState.possession = PossessionState.P1_CARRY;
     sharedState.carrierIndex = -1;
   } else if (sharedState.possession === PossessionState.P1_CARRY) {
     sharedState.possession = PossessionState.LOOSE;
-    designateChaser(collectSkaterCentres(children), puckVec, sharedState);
+    designateChaser(collectSkaterCentres(children), puckVec, sharedState, elig());
+  }
+
+  if (
+    sharedState.possession === PossessionState.OPP_CARRY &&
+    sharedState.carrierIndex >= 0 &&
+    children[sharedState.carrierIndex]!.getData(DATA_OPP_ELIMINATED) === true
+  ) {
+    sharedState.possession = PossessionState.LOOSE;
+    sharedState.carrierIndex = -1;
+    designateChaser(collectSkaterCentres(children), puckVec, sharedState, elig());
+  }
+
+  if (
+    sharedState.possession === PossessionState.LOOSE &&
+    sharedState.chaserIndex >= 0 &&
+    children[sharedState.chaserIndex]!.getData(DATA_OPP_ELIMINATED) === true
+  ) {
+    designateChaser(collectSkaterCentres(children), puckVec, sharedState, elig());
   }
 
   if (
@@ -306,10 +373,12 @@ export function updatePhase1OppositionUmbrella(
     sharedState.chaserIndex >= 0
   ) {
     const ch = children[sharedState.chaserIndex]!;
-    const b = ch.body as Phaser.Physics.Arcade.Body;
-    if (Math.hypot(b.center.x - puckCx, b.center.y - puckCy) < OPP_PUCK_PICKUP_RADIUS_PX) {
-      sharedState.possession = PossessionState.OPP_CARRY;
-      sharedState.carrierIndex = sharedState.chaserIndex;
+    if (ch.getData(DATA_OPP_ELIMINATED) !== true) {
+      const b = ch.body as Phaser.Physics.Arcade.Body;
+      if (Math.hypot(b.center.x - puckCx, b.center.y - puckCy) < OPP_PUCK_PICKUP_RADIUS_PX) {
+        sharedState.possession = PossessionState.OPP_CARRY;
+        sharedState.carrierIndex = sharedState.chaserIndex;
+      }
     }
   }
 
@@ -323,10 +392,10 @@ export function updatePhase1OppositionUmbrella(
       carBody.center.y + ss * OPP_PUCK_CARRY_OFFSET_PX,
     );
     puckBody.setVelocity(0, 0);
-    handleCarrierCarrying(sharedState, children, puckBody, playerCx, playerCy, trackerCentres);
+    handleCarrierCarrying(sharedState, children, puckBody, playerCx, playerCy, trackerCentres, nowMs);
   }
 
-  const states = resolveSkaterStates(children, sharedState, puckVec);
+  const states = resolveSkaterStates(children, sharedState, puckVec, nowMs);
 
   for (let i = 0; i < children.length; i++) {
     const sprite = children[i]!;
@@ -334,7 +403,18 @@ export function updatePhase1OppositionUmbrella(
     const anchor = handles.anchors[i]!;
     sprite.setData(DATA_STATE, states[i]);
 
-    if (states[i] === SkaterState.CARRYING) {
+    if (states[i] === SkaterState.CARRYING || states[i] === SkaterState.ELIMINATED) {
+      continue;
+    }
+
+    if (states[i] === SkaterState.SPINNING) {
+      body.setAcceleration(0, 0);
+      continue;
+    }
+
+    if (states[i] === SkaterState.CHECK_STUN_FROZEN) {
+      body.setVelocity(0, 0);
+      body.setAcceleration(0, 0);
       continue;
     }
 
@@ -342,7 +422,8 @@ export function updatePhase1OppositionUmbrella(
     if (
       sharedState.possession === PossessionState.LOOSE &&
       sharedState.chaserIndex >= 0 &&
-      states[i] === SkaterState.IN_FORMATION
+      states[i] === SkaterState.IN_FORMATION &&
+      children[sharedState.chaserIndex]!.getData(DATA_OPP_ELIMINATED) !== true
     ) {
       gapX = handles.anchors[sharedState.chaserIndex]!.x;
     }
@@ -374,6 +455,12 @@ export function updatePhase1OppositionUmbrella(
   }
 
   for (let i = 0; i < children.length; i++) {
+    if (states[i] === SkaterState.ELIMINATED) {
+      handles.stickRects[i]!.setVisible(false);
+      handles.stickDebugGfx[i]!.clear();
+      continue;
+    }
+    handles.stickRects[i]!.setVisible(true);
     const body = children[i]!.body as Phaser.Physics.Arcade.Body;
     const angle = oppStickAngleRad(states[i]!, body, puckCx, puckCy);
     const rect = handles.stickRects[i]!;

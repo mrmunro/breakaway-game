@@ -42,6 +42,7 @@ Two defensive tracks modelled on Stiga Playoff Hockey defensive layout run from 
 - On Player 1 check: checked player enters spin state (see Checking section below).
 
 ## Puck Rules
+- **Phase 1 — P1 shot first contact:** See **Wave End Conditions** above. Implementation note: opposition overlap is evaluated **before** boards/goals/teammates/P1 so a puck clipping an opponent and the boards in the same frame still counts as hitting the opponent first.
 - Hard cap: **5 pucks maximum** in play simultaneously.
 - If 5 pucks in play: opposition starts movement without puck, aiming to intercept/steal.
 - If a puck escapes the zone (crosses blue line without a sprite possessing it):
@@ -84,7 +85,7 @@ export const PHASE_1_FORMATIONS = [
 - Five outfield skaters (`OPP_COUNT_OUTFIELD`): **perimeter** row at **`PHASE1_UMBRELLA_PERIM_Y`** = `PLAYER_BLUE_LINE_Y` + `PHASE1_UMBRELLA_PERIM_INSET_PX` (default **653**), lateral positions `FORM_LEFT_X`, `CENTRE_X`, `FORM_RIGHT_X` (world space includes `RINK_OFFSET_X`); **crease** pair at **`PHASE1_UMBRELLA_CREASE_Y`** (= `PLAYER_CREASE_Y` + optional offset), `POST_LEFT_CX` / `POST_RIGHT_CX`.
 - Movement: Arcade circle bodies (`OPP_BODY_SIZE`), `OPP_THRUST` + `OPP_DRAG`, sprint cap via `OPP_SPRINT_RANGE` / `OPP_SPRINT_VELOCITY` / `OPP_MAX_VELOCITY`.
 - Steering blends toward the **puck** and toward the role anchor: **`PHASE1_UMBRELLA_PUCK_CHASE_WEIGHT`** (default **0.62**) toward puck, remainder toward anchor — see `updatePhase1OppositionUmbrella` in the same module.
-- Wired in `GameScene`: colliders with boards, goals, track teammates, Player 1, puck (puck collider skipped while carried); **no** checking overlap, possession, or scoring yet.
+- Wired in `GameScene`: colliders with boards, goals, track teammates, Player 1, puck (puck collider skipped while carried); **checking** via P1–opposition overlap at `CHECK_THRESHOLD`, spin cap `MAX_SPINNING_ENEMIES`, chain checks, blue-line elimination, and ricochet scoring (Phase 1 MVP uses Arcade physics for spinning skaters; tween/server authority is the future multiplayer path per ARCHITECTURE.md).
 
 ### The Overload
 - All attackers crowd one side of the ice
@@ -101,9 +102,8 @@ export const PHASE_1_FORMATIONS = [
 A wave ends when ANY of:
 - Opposition scores (life lost; lives--; broadcast `LIFE_LOST` event)
 - All opposition players eliminated:
-  - Player 1 shoots them with the puck
-  - Player 1 checks them into another opposition player
-  - Player 1 checks them off-screen beyond the blue line
+  - **P1 direct shot (Phase 1 only):** When Player 1 **shoots** the puck (releases from carry), the puck is in a **first-contact** state until it overlaps something. If the **first** overlap is with an **opposition skater**, that skater is **eliminated** (same elimination scoring as other wave-clear paths). If the **first** overlap is with **anything else** (boards, goal frame, track teammates, Player 1 pickup, etc.), the first-contact state **ends** and play continues normally — the puck does not eliminate on later hits unless another rule applies (e.g. kill vs spinning). This rule does **not** apply in Phase 2+ unless explicitly ported.
+  - Player 1 checks them into another opposition player (chain) or off-screen beyond the blue line, or other elimination rules in play
 - Player 1 triggers **Breakaway** (see below)
 
 ## Checking Rules

@@ -54,20 +54,16 @@ scene.cameras.main.zoomTo(1, 300); // zoom out
 ## Performance Mitigations
 
 ### 1. Spinning Enemy Cap
-Max **3** spinning enemies simultaneously. Track count with `spinningCount: number`.
+Max **3** spinning enemies **at the same time** (not a lifetime limit). Implementation derives the count each time: outfielders with `!eliminated && spinning` so it cannot drift after eliminations.
 
 ```typescript
 function triggerCheck(p1: Body, opp: Body): void {
-  if (spinningCount >= MAX_SPINNING_ENEMIES) {
+  const n = countActiveSpinningOpponents(); // live, excludes eliminated
+  if (n >= MAX_SPINNING_ENEMIES) {
     triggerStunFreeze(opp, 1000); // 1-second freeze instead
     return;
   }
-  spinningCount++;
   startSpin(opp);
-}
-
-function onSpinEnd(opp: Body): void {
-  spinningCount--;
 }
 ```
 
@@ -103,7 +99,7 @@ if (activeBodyCount > PARTICLE_THROTTLE_HIGH) {
 | Pucks | 5 | `Phaser.Physics.Arcade.Group` with hard cap; reject new puck if at limit |
 | Score popups (BitmapText) | 50 | Pool; recycle oldest if all in use |
 | Particles per emitter | 30 | Set at emitter creation |
-| Spinning enemies | 3 | `spinningCount` integer guard |
+| Spinning enemies | 3 | Live count: non-eliminated + spinning (`MAX_SPINNING_ENEMIES`) |
 | Track teammates | Exact count | Always active — never pooled |
 
 ### 5. Disable Physics on Pool Returns

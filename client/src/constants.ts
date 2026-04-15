@@ -55,8 +55,35 @@ export const OPP_PUCK_PICKUP_RADIUS_PX = 22;
 export const OPP_P1_PRESSURE_COUNT = 2;
 
 export const CHECK_THRESHOLD = 250;
+/**
+ * Min P1 acceleration magnitude (px/s²) that counts as check intent when body speed is damped by contact.
+ * Must be below `THRUST` so diagonal input (normalised ~0.707 per axis) still clears after `setAcceleration`.
+ */
+export const CHECK_INTENT_ACCEL_MIN = THRUST * 0.72;
 export const CHECK_STUN_DURATION = 1000;
 export const MAX_SPINNING_ENEMIES = 3;
+/** Min ms between P1 check triggers vs the same opponent (overlap spam guard). */
+export const CHECK_PAIR_COOLDOWN_MS = 400;
+/** Legacy floor — minimum along-check speed when transferring from P1 (px/s). */
+export const CHECK_IMPULSE_SPEED = 380;
+/** Fraction of P1 effective skate speed transferred along P1→opp into the checked skater. */
+export const CHECK_P1_SPEED_TRANSFER_FRAC = 0.92;
+/** Floor on that transfer so checks still move the opp if P1 speed resolves low (px/s). */
+export const CHECK_TRANSFER_SPEED_MIN = 220;
+/** Fraction of a spinning skater’s speed transferred into a chain-check victim. */
+export const CHAIN_SPEED_TRANSFER_FRAC = 0.9;
+/** Floor for chain transfer when the striker is slow (px/s). */
+export const CHAIN_TRANSFER_SPEED_MIN = 260;
+/** Eliminate spinning opp when centre passes this far above opposition blue line (toward top). */
+export const CHECK_ELIMINATION_BLUE_LINE_MARGIN_PX = 12;
+/** Min puck speed² to register a kill vs spinning opponent. */
+export const PUCK_KILL_SPINNING_SPEED_SQ = 6400;
+/** Loose puck separation velocity when check releases carrier (px/s). */
+export const CHECK_DROP_PUCK_SPEED = 120;
+/** Min ms between ricochet score events per skater (boards vs goals). */
+export const SPIN_RICOCHET_SCORE_COOLDOWN_MS = 280;
+/** Min ms between opp–opp chain check processing for a pair. */
+export const CHAIN_CHECK_COOLDOWN_MS = 350;
 
 export const BREAKAWAY_BURST_SPEED = 720;
 export const BREAKAWAY_DELTA_SCALE = 0.2;

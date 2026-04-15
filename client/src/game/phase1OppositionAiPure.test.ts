@@ -1,9 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import { CHECK_ELIMINATION_BLUE_LINE_MARGIN_PX, OPP_BLUE_LINE_Y } from '../constants';
 import {
   computeChaserIndex,
+  computeChaserIndexMasked,
   computeNearestIndices,
   findPassTargetIndex,
   hasClearShotLane,
+  isNorthOfLineMinusMargin,
+  type Vec2,
 } from './phase1OppositionAiPure';
 import { SkaterState } from './phase1OppositionTypes';
 
@@ -32,6 +36,34 @@ describe('computeNearestIndices', () => {
     const idx = computeNearestIndices(positions, { x: 5, y: 0 }, 2);
     expect(idx).toHaveLength(2);
     expect(idx.sort()).toEqual([0, 1]);
+  });
+});
+
+describe('isNorthOfLineMinusMargin', () => {
+  it('true when cy is above (line − margin)', () => {
+    const y = OPP_BLUE_LINE_Y - CHECK_ELIMINATION_BLUE_LINE_MARGIN_PX - 3;
+    expect(isNorthOfLineMinusMargin(y, OPP_BLUE_LINE_Y, CHECK_ELIMINATION_BLUE_LINE_MARGIN_PX)).toBe(
+      true,
+    );
+  });
+
+  it('false on or below threshold', () => {
+    const y = OPP_BLUE_LINE_Y - CHECK_ELIMINATION_BLUE_LINE_MARGIN_PX + 2;
+    expect(isNorthOfLineMinusMargin(y, OPP_BLUE_LINE_Y, CHECK_ELIMINATION_BLUE_LINE_MARGIN_PX)).toBe(
+      false,
+    );
+  });
+});
+
+describe('computeChaserIndexMasked', () => {
+  it('skips ineligible indices', () => {
+    const positions: Vec2[] = [
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 100, y: 100 },
+    ];
+    const puck: Vec2 = { x: 4, y: 0 };
+    expect(computeChaserIndexMasked(positions, puck, [false, true, true])).toBe(1);
   });
 });
 

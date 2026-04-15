@@ -54,9 +54,22 @@ Lateral-only movement across goal mouth. Tracks puck X with a lag (reaction dela
 ## Checking
 | Constant | Value | Notes |
 |---|---|---|
-| `CHECK_THRESHOLD` | `250` | px/s — minimum Player 1 speed to trigger a check |
-| `CHECK_STUN_DURATION` | `1000` | ms — how long a checked player is stunned |
-| `MAX_SPINNING_ENEMIES` | `3` | Cap — excess checks become stun-freeze instead |
+| `CHECK_THRESHOLD` | `250` | px/s — minimum Player 1 body speed to trigger a check |
+| `CHECK_INTENT_ACCEL_MIN` | `THRUST × 0.72` (`576`) | px/s² — also counts as a check when overlapping but speed is damped by the P1–opp collider |
+| `CHECK_STUN_DURATION` | `1000` | ms — stun-freeze duration when spin cap is exceeded (`CHECK_STUN_FROZEN`) |
+| `MAX_SPINNING_ENEMIES` | `3` | Cap — excess checks become stun-freeze instead of spin |
+| `CHECK_PAIR_COOLDOWN_MS` | `400` | ms — per P1–opp pair; avoids retrigger spam while overlapping |
+| `CHECK_IMPULSE_SPEED` | `380` | px/s — legacy reference; spinning skaters use `PUCK_MAX_VELOCITY` / `PUCK_BOUNCE` / `PUCK_DRAG` |
+| `CHECK_P1_SPEED_TRANSFER_FRAC` | `0.92` | Fraction of P1 effective skate speed along P1→opp given to the checked skater |
+| `CHECK_TRANSFER_SPEED_MIN` | `220` | px/s — floor on that check transfer |
+| `CHAIN_SPEED_TRANSFER_FRAC` | `0.9` | Fraction of a spinning skater’s speed passed into a chain-check victim |
+| `CHAIN_TRANSFER_SPEED_MIN` | `260` | px/s — floor on chain transfer |
+| *(spinning physics)* | — | Uses `PUCK_MAX_VELOCITY`, `PUCK_BOUNCE`, `PUCK_DRAG` (see Puck section) |
+| `CHECK_ELIMINATION_BLUE_LINE_MARGIN_PX` | `12` | px inset — spinning elimination when `y < OPP_BLUE_LINE_Y − margin` |
+| `PUCK_KILL_SPINNING_SPEED_SQ` | `6400` | px²/s² — loose puck must exceed √(this) speed to score puck-kill vs spinning opp |
+| `CHECK_DROP_PUCK_SPEED` | `120` | px/s — separation speed when carrier drops puck on check |
+| `SPIN_RICOCHET_SCORE_COOLDOWN_MS` | `280` | ms — min gap between ricochet score events per spinning skater |
+| `CHAIN_CHECK_COOLDOWN_MS` | `350` | ms — min gap between spin-to-spin chain check scores per pair |
 
 ## Breakaway
 | Constant | Value | Notes |

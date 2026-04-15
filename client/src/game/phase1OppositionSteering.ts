@@ -1,7 +1,9 @@
 import type * as Phaser from 'phaser';
 import {
   computeChaserIndex,
+  computeChaserIndexMasked,
   computeNearestIndices,
+  computeNearestIndicesMasked,
   type Vec2,
 } from './phase1OppositionAiPure';
 import type { OppositionSharedState } from './phase1OppositionTypes';
@@ -38,8 +40,11 @@ export function designateChaser(
   positions: readonly Vec2[],
   puck: Vec2,
   sharedState: OppositionSharedState,
+  eligible?: readonly boolean[],
 ): void {
-  sharedState.chaserIndex = computeChaserIndex(positions, puck);
+  sharedState.chaserIndex = eligible
+    ? computeChaserIndexMasked(positions, puck, eligible)
+    : computeChaserIndex(positions, puck);
 }
 
 export function getPressureIndices(
@@ -48,4 +53,13 @@ export function getPressureIndices(
   pressureCount: number,
 ): Set<number> {
   return new Set(computeNearestIndices(positions, puck, pressureCount));
+}
+
+export function getPressureIndicesMasked(
+  positions: readonly Vec2[],
+  puck: Vec2,
+  pressureCount: number,
+  eligible: readonly boolean[],
+): Set<number> {
+  return new Set(computeNearestIndicesMasked(positions, puck, pressureCount, eligible));
 }

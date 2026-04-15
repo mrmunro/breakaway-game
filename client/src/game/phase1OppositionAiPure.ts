@@ -6,11 +6,36 @@ import { SkaterState } from './phase1OppositionTypes';
 
 export type Vec2 = { x: number; y: number };
 
+/** `true` when `cy` is far enough **above** a horizontal line in canvas space (smaller Y). */
+export function isNorthOfLineMinusMargin(cy: number, lineY: number, marginPx: number): boolean {
+  return cy < lineY - marginPx;
+}
+
 /** Nearest skater index to puck; -1 if `positions` is empty. */
 export function computeChaserIndex(positions: readonly Vec2[], puck: Vec2): number {
   let minDist = Infinity;
   let chaserIdx = -1;
   for (let i = 0; i < positions.length; i++) {
+    const p = positions[i]!;
+    const d = Math.hypot(p.x - puck.x, p.y - puck.y);
+    if (d < minDist) {
+      minDist = d;
+      chaserIdx = i;
+    }
+  }
+  return chaserIdx;
+}
+
+/** Like `computeChaserIndex` but skips indices where `eligible[i] === false`. */
+export function computeChaserIndexMasked(
+  positions: readonly Vec2[],
+  puck: Vec2,
+  eligible: readonly boolean[],
+): number {
+  let minDist = Infinity;
+  let chaserIdx = -1;
+  for (let i = 0; i < positions.length; i++) {
+    if (eligible[i] === false) continue;
     const p = positions[i]!;
     const d = Math.hypot(p.x - puck.x, p.y - puck.y);
     if (d < minDist) {
@@ -34,6 +59,20 @@ export function computeNearestIndices(
     i,
     d: Math.hypot(p.x - puck.x, p.y - puck.y),
   }));
+  scored.sort((a, b) => a.d - b.d);
+  return scored.slice(0, Math.min(count, scored.length)).map((s) => s.i);
+}
+
+/** Like `computeNearestIndices` but only considers `eligible[i] === true`. */
+export function computeNearestIndicesMasked(
+  positions: readonly Vec2[],
+  puck: Vec2,
+  count: number,
+  eligible: readonly boolean[],
+): number[] {
+  const scored = positions
+    .map((p, i) => ({ i, d: Math.hypot(p.x - puck.x, p.y - puck.y), ok: eligible[i] !== false }))
+    .filter((s) => s.ok);
   scored.sort((a, b) => a.d - b.d);
   return scored.slice(0, Math.min(count, scored.length)).map((s) => s.i);
 }
@@ -70,6 +109,7 @@ export function findPassTargetIndex(
   let bestDy = 0;
   for (let i = 0; i < positions.length; i++) {
     if (i === carrierIdx) continue;
+    if (states[i] === SkaterState.ELIMINATED) continue;
     if (states[i] !== SkaterState.IN_FORMATION) continue;
     const dy = positions[i]!.y - carrierY;
     if (dy > bestDy) {

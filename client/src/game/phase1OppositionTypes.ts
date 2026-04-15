@@ -7,6 +7,12 @@ export const enum SkaterState {
   CARRYING = 3,
   PASSING = 4,
   STUNNED = 5,
+  /** Checked — physics slide; AI disabled (Phase 1 MVP). */
+  SPINNING = 6,
+  /** At spinning cap — brief freeze instead of spin (docs/juice.md). */
+  CHECK_STUN_FROZEN = 7,
+  /** Removed from play (wave logic / collisions). */
+  ELIMINATED = 8,
 }
 
 export const enum PossessionState {
