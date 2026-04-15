@@ -1,5 +1,11 @@
 import * as Phaser from 'phaser';
-import { MAX_PARTICLES_PER_EMITTER } from '../constants';
+import {
+  CAMERA_PUCK_POST_SHAKE_INTENSITY,
+  CAMERA_PUCK_POST_SHAKE_MS,
+  GOAL_POST_CLANG_FLASH_MS,
+  MAX_PARTICLES_PER_EMITTER,
+} from '../constants';
+import type { GoalPieceDetail } from './phase1Checking';
 
 /**
  * Four fixed emitters (docs/juice.md). Only `check_hit` and `ricochet` wired for Phase 1 checking MVP.
@@ -43,5 +49,54 @@ export class JuiceManager {
 
   explodeRicochet(x: number, y: number, count = 8): void {
     this.ricochet.explode(Math.min(count, MAX_PARTICLES_PER_EMITTER), x, y);
+  }
+
+  /**
+   * Puck hits post or crossbar — clang, flash, particles, micro shake (docs/phase1.md).
+   */
+  playPuckPostClang(scene: Phaser.Scene, piece: Phaser.GameObjects.Sprite, detail: GoalPieceDetail): void {
+    const b = piece.body as Phaser.Physics.Arcade.StaticBody | null;
+    const cx = b ? b.center.x : piece.x;
+    const cy = b ? b.center.y : piece.y;
+    const burstDx =
+      detail.kind === 'left_post' ? -5 : detail.kind === 'right_post' ? 5 : 0;
+    this.proceduralClang(scene, 780, 0.055, 0.065);
+    piece.setTint(0xff4444);
+    scene.time.delayedCall(GOAL_POST_CLANG_FLASH_MS, () => {
+      piece.clearTint();
+    });
+    this.ricochet.explode(Math.min(12, MAX_PARTICLES_PER_EMITTER), cx + burstDx, cy);
+    scene.cameras.main.shake(CAMERA_PUCK_POST_SHAKE_MS, CAMERA_PUCK_POST_SHAKE_INTENSITY);
+  }
+
+  /** Puck enters back of net without scoring — short SFX + light particles. */
+  playPuckBackNet(scene: Phaser.Scene, piece: Phaser.GameObjects.Sprite): void {
+    const b = piece.body as Phaser.Physics.Arcade.StaticBody | null;
+    const cx = b ? b.center.x : piece.x;
+    const cy = b ? b.center.y : piece.y;
+    this.proceduralClang(scene, 340, 0.09, 0.045);
+    this.ricochet.explode(Math.min(8, MAX_PARTICLES_PER_EMITTER), cx, cy);
+  }
+
+  /** P1 hits post/crossbar — stun SFX only (no points). */
+  playP1GoalFrameClank(scene: Phaser.Scene): void {
+    this.proceduralClang(scene, 420, 0.07, 0.055);
+  }
+
+  private proceduralClang(scene: Phaser.Scene, hz: number, durSec: number, vol: number): void {
+    const sound = scene.sound;
+    if (!(sound instanceof Phaser.Sound.WebAudioSoundManager)) return;
+    const ctx = sound.context;
+    if (ctx.state === 'suspended') void ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = hz;
+    gain.gain.value = vol;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const t0 = ctx.currentTime;
+    osc.start(t0);
+    osc.stop(t0 + durSec);
   }
 }

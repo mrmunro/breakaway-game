@@ -3,7 +3,7 @@
  */
 import { MULTIPLIER_CAP, MULTIPLIER_FLOOR } from '../constants';
 
-export type ScoreMultiplierEffect = 'plus1' | 'times2' | 'times3' | 'minus1' | 'none';
+export type ScoreMultiplierEffect = 'plus1' | 'plus2' | 'times2' | 'times3' | 'minus1' | 'none';
 
 export interface Phase1ScoreState {
   multiplier: number;
@@ -28,6 +28,9 @@ export function applyPhase1ScoreEvent(
   switch (effect) {
     case 'plus1':
       state.multiplier = Math.min(MULTIPLIER_CAP, state.multiplier + 1);
+      break;
+    case 'plus2':
+      state.multiplier = Math.min(MULTIPLIER_CAP, state.multiplier + 2);
       break;
     case 'times2':
       state.multiplier = Math.min(MULTIPLIER_CAP, state.multiplier * 2);

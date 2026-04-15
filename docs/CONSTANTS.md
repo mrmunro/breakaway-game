@@ -479,7 +479,6 @@ These apply wherever checking occurs (Phase 1 defense; Phase 2 and 3 when opposi
 | `SCORE_CHECK` | `250` | +1 | Player 1 checks an opponent |
 | `SCORE_RICOCHET` | `150` | +1 | Checked opp rebounds off any surface |
 | `SCORE_OPP_HITS_BOARDS` | `100` | +1 | Spinning opp contacts boards |
-| `SCORE_OPP_HITS_POST` | `200` | +1 | Spinning opp contacts goalpost |
 | `SCORE_SHOOT_SPINNING_OPP` | `400` | +1 | Puck directly hits a spinning opp |
 | `SCORE_SPINNING_OPP_HITS_POST` | `300` | ×2 | Spinning opp hits goalpost — chain opportunity |
 | `SCORE_SPINNING_OPP_HITS_BACK_NET` | `350` | ×2 | Spinning opp hits back of net — peak chain |

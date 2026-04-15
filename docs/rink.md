@@ -223,8 +223,7 @@ Every collision generates points — goalposts are scoring opportunities, not ju
 |---|---|---|
 | Puck hits goalpost | 50 | Post flashes red/white; "clang" SFX; micro screen-shake |
 | Puck hits back of net (no goal) | 25 | Puck rebounds back out; short SFX |
-| Opposition hits goalpost after check | 200 | Spin continues after impact |
-| Spinning opposition hits goalpost | 300 | Chain bonus — extra reward for cascades |
+| Spinning opposition hits goalpost | 300 | ×2 multiplier; spin continues after impact |
 | Spinning opposition hits back of net | 350 | Rare — maximum reward |
 | Player 1 hits goalpost | 0 | 1s stun + SFX; no self-score |
 | Player 1 hits boards | 0 | Speed clamp; no stun |

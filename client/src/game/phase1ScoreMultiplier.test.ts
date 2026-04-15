@@ -27,4 +27,11 @@ describe('applyPhase1ScoreEvent', () => {
     expect(e2).toBe(200);
     expect(s.multiplier).toBe(3);
   });
+
+  it('applies +2 multiplier step (chain elimination)', () => {
+    const s = createPhase1ScoreState();
+    applyPhase1ScoreEvent(s, 600, 'plus2');
+    expect(s.totalScore).toBe(600);
+    expect(s.multiplier).toBe(3);
+  });
 });

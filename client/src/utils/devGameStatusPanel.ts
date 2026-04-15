@@ -31,6 +31,9 @@ export interface DevGameStatusSnapshot {
   puckDirectionDeg: number | null;
   puckx: number;
   pucky: number;
+  /** Phase 1 arcade score (`phase1ScoreMultiplier` / GameScene). */
+  phase1TotalScore: number;
+  phase1Multiplier: number;
 }
 
 export function initDevGameStatusPanel(): void {
@@ -75,6 +78,7 @@ export function updateDevGameStatusPanel(s: DevGameStatusSnapshot): void {
 
   panel.textContent = [
     'Dev · game status',
+    `Score: ${s.phase1TotalScore}  (×${s.phase1Multiplier})`,
     `P1 speed: ${s.p1Speed.toFixed(1)} px/s`,
     `P1 orient: ${s.p1OrientationDeg.toFixed(1)}° (stick/facing)`,
     `P1 pos: ${s.p1x.toFixed(1)}, ${s.p1y.toFixed(1)}`,
@@ -101,6 +105,8 @@ export function makeDevGameStatusSnapshot(
   puckVy: number,
   puckCx: number,
   puckCy: number,
+  phase1TotalScore: number,
+  phase1Multiplier: number,
 ): DevGameStatusSnapshot {
   const puckSpeed = Math.hypot(puckVx, puckVy);
   return {
@@ -113,6 +119,8 @@ export function makeDevGameStatusSnapshot(
       puckSpeed < STATIONARY_SPEED_EPS ? null : radToNormDeg(Math.atan2(puckVy, puckVx)),
     puckx: puckCx,
     pucky: puckCy,
+    phase1TotalScore,
+    phase1Multiplier,
   };
 }
 

@@ -17,6 +17,12 @@ import {
 import { FULL_RINK_TEXTURE_KEY } from './rinkBackgroundAsset';
 import type { AxisRect } from './rinkGeometry';
 import {
+  DATA_GOAL_END,
+  DATA_GOAL_PIECE_KIND,
+  type GoalEndId,
+  type GoalPieceKind,
+} from './phase1Checking';
+import {
   CORNER_ARC_CENTRES,
   CORNER_START_ANGLES,
   getCornerObstaclePositions,
@@ -41,12 +47,17 @@ function addStaticSprite(
   group: Phaser.Physics.Arcade.StaticGroup,
   textureKey: string,
   r: AxisRect,
+  goalTag?: { kind: GoalPieceKind; end: GoalEndId },
 ): void {
   const s = scene.add.sprite(r.cx, r.cy, textureKey);
   s.setOrigin(0.5);
   s.setDisplaySize(r.w, r.h);
   scene.physics.add.existing(s, true);
   (s.body as Phaser.Physics.Arcade.StaticBody).updateFromGameObject();
+  if (goalTag) {
+    s.setData(DATA_GOAL_PIECE_KIND, goalTag.kind);
+    s.setData(DATA_GOAL_END, goalTag.end);
+  }
   group.add(s);
 }
 
@@ -204,15 +215,15 @@ export function createGoalAssembly(
   const opp = getOppositionGoalGeometry();
   const pl = getPlayerGoalGeometry();
 
-  addStaticSprite(scene, goalStatics, 'goal_post', opp.leftPost);
-  addStaticSprite(scene, goalStatics, 'goal_post', opp.rightPost);
-  addStaticSprite(scene, goalStatics, 'goal_crossbar', opp.crossbar);
-  addStaticSprite(scene, goalStatics, 'goal_back_net', opp.backNet);
+  addStaticSprite(scene, goalStatics, 'goal_post', opp.leftPost, { kind: 'left_post', end: 'opp' });
+  addStaticSprite(scene, goalStatics, 'goal_post', opp.rightPost, { kind: 'right_post', end: 'opp' });
+  addStaticSprite(scene, goalStatics, 'goal_crossbar', opp.crossbar, { kind: 'crossbar', end: 'opp' });
+  addStaticSprite(scene, goalStatics, 'goal_back_net', opp.backNet, { kind: 'back_net', end: 'opp' });
 
-  addStaticSprite(scene, goalStatics, 'goal_post', pl.leftPost);
-  addStaticSprite(scene, goalStatics, 'goal_post', pl.rightPost);
-  addStaticSprite(scene, goalStatics, 'goal_crossbar', pl.crossbar);
-  addStaticSprite(scene, goalStatics, 'goal_back_net', pl.backNet);
+  addStaticSprite(scene, goalStatics, 'goal_post', pl.leftPost, { kind: 'left_post', end: 'player' });
+  addStaticSprite(scene, goalStatics, 'goal_post', pl.rightPost, { kind: 'right_post', end: 'player' });
+  addStaticSprite(scene, goalStatics, 'goal_crossbar', pl.crossbar, { kind: 'crossbar', end: 'player' });
+  addStaticSprite(scene, goalStatics, 'goal_back_net', pl.backNet, { kind: 'back_net', end: 'player' });
 
   return {
     oppositionMouthZone: addMouthZone(scene, opp.mouthZone),

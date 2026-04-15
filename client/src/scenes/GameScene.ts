@@ -12,10 +12,13 @@ import {
   DATA_OPP_ELIMINATED,
   DATA_OPP_LAST_PUCK_KILL_MS,
   DATA_OPP_LAST_RICOCHET_SCORE_MS,
+  DATA_OPP_CHAIN_ELIM,
   DATA_OPP_NEXT_P1_CHECK_AT,
   DATA_OPP_STUN_FREEZE_UNTIL,
+  DATA_P1_STUN_UNTIL,
   eliminateOpponentSprite,
   enterSpinPhysics,
+  goalPieceFromCollider,
   goalSurfaceFromCollider,
   isOppEliminated,
   isOppSpinning,
@@ -97,14 +100,23 @@ import {
   CHECK_TRANSFER_SPEED_MIN,
   CHAIN_CHECK_COOLDOWN_MS,
   MAX_SPINNING_ENEMIES,
+  P1_GOAL_FRAME_CONTACT_SEPARATION_PX,
+  PLAYER_BOARD_COLLISION_SPEED_CAP,
+  PUCK_GOAL_SCORE_DEBOUNCE_MS,
   PUCK_KILL_SPINNING_SPEED_SQ,
   SCORE_CHAIN_CHECK,
   SCORE_CHECK,
+  SCORE_INTERCEPTION,
   SCORE_OPP_ELIMINATION,
+  SCORE_OPP_ELIMINATION_CHAIN,
   SCORE_OPP_HITS_BOARDS,
+  SCORE_PUCK_HITS_BACK_NET,
+  SCORE_PUCK_HITS_POST,
+  SCORE_RICOCHET,
   SCORE_SHOOT_SPINNING_OPP,
   SCORE_SPINNING_OPP_HITS_BACK_NET,
   SCORE_SPINNING_OPP_HITS_POST,
+  SCORE_WAVE_CLEAR_BONUS_P1,
   SPIN_RICOCHET_SCORE_COOLDOWN_MS,
 } from '../constants';
 import {
@@ -153,11 +165,25 @@ export class GameScene extends Phaser.Scene {
   private juiceManager!: JuiceManager;
   private phase1Score!: Phase1ScoreState;
   private readonly chainPairCooldownMs = new Map<string, number>();
+  /** Last scene time (ms) a puck goal-frame piece awarded score — avoids overlap spam. */
+  private readonly puckGoalScoreLastMs = new Map<Phaser.GameObjects.GameObject, number>();
+  /**
+   * After a goal-post/crossbar stun, false until P1 no longer overlaps any stunnable goal piece —
+   * prevents re-stun every `CHECK_STUN_DURATION` while still wedged on the same geometry.
+   */
+  private p1GoalStunArmed = true;
+  private readonly p1GoalOverlapScratch = new Phaser.Geom.Rectangle();
   /**
    * Phase 1 only: after P1 releases a shot from carry, the next "first contact" resolves wave rule —
    * if an opposition skater is hit first they are eliminated; any other obstacle clears this flag only.
    */
   private phase1P1ShotAwaitingFirstContact = false;
+  /** Edge-detect all outfielders eliminated for Phase 1 wave-clear bonus (docs/phase1.md). */
+  private phase1PrevAllOpponentsEliminated = false;
+  /**
+   * Set true when opposition scores / `LIFE_LOST` (stub until goal wiring). Suppresses wave-clear bonus.
+   */
+  private phase1LifeLostThisWave = false;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -185,6 +211,7 @@ export class GameScene extends Phaser.Scene {
     pBody.setMaxVelocity(PLAYER_MAX_VELOCITY);
     pBody.setBounce(PLAYER_BOUNCE, PLAYER_BOUNCE);
     pBody.setCircle(PLAYER1_BODY_RADIUS);
+    this.player.setData(DATA_P1_STUN_UNTIL, 0);
 
     this.p1StickRect = this.add.rectangle(
       PHASE_1_P1_SPAWN_X,
@@ -209,11 +236,29 @@ export class GameScene extends Phaser.Scene {
     pkBody.setBounce(PUCK_BOUNCE, PUCK_BOUNCE);
     pkBody.setCircle(PUCK_BODY_DIAMETER / 2);
 
-    this.physics.add.collider(this.player, this.rinkHandles.boardStatics);
-    this.physics.add.collider(this.player, this.rinkHandles.goalStatics);
+    this.physics.add.collider(
+      this.player,
+      this.rinkHandles.boardStatics,
+      () => this.handleP1BoardCollision(),
+      undefined,
+      this,
+    );
+    this.physics.add.collider(
+      this.player,
+      this.rinkHandles.goalStatics,
+      (_p, piece) => this.handleP1GoalFrameCollision(piece as Phaser.GameObjects.GameObject),
+      undefined,
+      this,
+    );
 
     this.physics.add.collider(this.puck, this.rinkHandles.boardStatics);
-    this.physics.add.collider(this.puck, this.rinkHandles.goalStatics);
+    this.physics.add.collider(
+      this.puck,
+      this.rinkHandles.goalStatics,
+      (_pk, piece) => this.handlePuckGoalCollision(piece as Phaser.GameObjects.GameObject),
+      undefined,
+      this,
+    );
 
     this.physics.add.overlap(this.player, this.puck, () => this.tryPickupPuck(), undefined, this);
 
@@ -298,6 +343,23 @@ export class GameScene extends Phaser.Scene {
         this.handleSpinningGoalHit(opp as Phaser.Physics.Arcade.Sprite, pieceGo);
       },
       (opp, _piece) => isOppSpinning(opp as Phaser.Physics.Arcade.Sprite),
+      this,
+    );
+
+    for (const tm of this.phase1Tracks.teammates) {
+      this.physics.add.overlap(
+        this.phase1Opposition.group,
+        tm.sprite,
+        (opp, _tm) => this.handleSpinningRicochetVersusRodOrP1(opp as Phaser.Physics.Arcade.Sprite),
+        (opp, _tm) => this.shouldCountSpinningRicochet(opp as Phaser.Physics.Arcade.Sprite),
+        this,
+      );
+    }
+    this.physics.add.overlap(
+      this.phase1Opposition.group,
+      this.player,
+      (opp, _p) => this.handleSpinningRicochetVersusRodOrP1(opp as Phaser.Physics.Arcade.Sprite),
+      (opp, _p) => this.shouldCountSpinningRicochet(opp as Phaser.Physics.Arcade.Sprite),
       this,
     );
 
@@ -407,6 +469,10 @@ export class GameScene extends Phaser.Scene {
 
   private tryPickupPuck(): void {
     if (this.puckCarried) return;
+    const interception =
+      this.oppSharedState.possession === PossessionState.OPP_CARRY &&
+      this.oppSharedState.carrierIndex >= 0 &&
+      this.oppChildren()[this.oppSharedState.carrierIndex]!.getData(DATA_OPP_ELIMINATED) !== true;
     this.puckCarried = true;
     this.phase1P1ShotAwaitingFirstContact = false;
     this.shootCharge01 = 0;
@@ -417,14 +483,27 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.puckCarryFacing.set(1, 0);
     }
+    if (interception) {
+      applyPhase1ScoreEvent(this.phase1Score, SCORE_INTERCEPTION, 'none');
+    }
   }
 
   update(_time: number, delta: number): void {
     this.resolvePhase1P1ShotFirstContact();
 
+    if (!this.p1OverlapsGoalPostOrCrossbar()) {
+      this.p1GoalStunArmed = true;
+    }
+
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     const v = inputState.p1.moveVector;
-    body.setAcceleration(v.x * THRUST, v.y * THRUST);
+    const p1StunUntil = this.player.getData(DATA_P1_STUN_UNTIL) as number | undefined;
+    const p1Stunned = typeof p1StunUntil === 'number' && this.time.now < p1StunUntil;
+    if (!p1Stunned) {
+      body.setAcceleration(v.x * THRUST, v.y * THRUST);
+    } else {
+      body.setAcceleration(0, 0);
+    }
 
     const puckBody = this.puck.body as Phaser.Physics.Arcade.Body;
     const shootHeld = inputState.p1.shootKeyHeld;
@@ -509,6 +588,7 @@ export class GameScene extends Phaser.Scene {
     );
 
     this.updateSpinningEliminations();
+    this.updatePhase1WaveClearBonus();
 
     this.updateCameraFollow(delta);
     this.updatePlayerOffscreenPointer();
@@ -525,6 +605,8 @@ export class GameScene extends Phaser.Scene {
           puckBody.velocity.y,
           puckBody.center.x,
           puckBody.center.y,
+          this.phase1Score.totalScore,
+          this.phase1Score.multiplier,
         ),
       );
     }
@@ -807,11 +889,29 @@ export class GameScene extends Phaser.Scene {
     }
 
     markSpinning(victim, true);
+    victim.setData(DATA_OPP_CHAIN_ELIM, true);
     const vBody = victim.body as Phaser.Physics.Arcade.Body;
     const fBody = from.body as Phaser.Physics.Arcade.Body;
     enterSpinPhysics(vBody);
     applyChainImpulse(vBody, fBody);
     this.juiceManager.explodeCheckHit(vBody.center.x, vBody.center.y);
+  }
+
+  private shouldCountSpinningRicochet(opp: Phaser.Physics.Arcade.Sprite): boolean {
+    return isOppSpinning(opp) && !isOppEliminated(opp);
+  }
+
+  /**
+   * Ricochet (docs/phase1.md): spinning skater hits Player 1 or a track rod — not boards/goal
+   * (those use `SCORE_OPP_HITS_BOARDS` / spinning goal scores). Shares ricochet cooldown.
+   */
+  private handleSpinningRicochetVersusRodOrP1(opp: Phaser.Physics.Arcade.Sprite): void {
+    const last = opp.getData(DATA_OPP_LAST_RICOCHET_SCORE_MS) as number | undefined;
+    if (typeof last === 'number' && this.time.now - last < SPIN_RICOCHET_SCORE_COOLDOWN_MS) return;
+    opp.setData(DATA_OPP_LAST_RICOCHET_SCORE_MS, this.time.now);
+    const b = opp.body as Phaser.Physics.Arcade.Body;
+    applyPhase1ScoreEvent(this.phase1Score, SCORE_RICOCHET, 'plus1');
+    this.juiceManager.explodeRicochet(b.center.x, b.center.y, 6);
   }
 
   private handleSpinningBoardHit(opp: Phaser.Physics.Arcade.Sprite): void {
@@ -821,6 +921,80 @@ export class GameScene extends Phaser.Scene {
     const b = opp.body as Phaser.Physics.Arcade.Body;
     applyPhase1ScoreEvent(this.phase1Score, SCORE_OPP_HITS_BOARDS, 'plus1');
     this.juiceManager.explodeRicochet(b.center.x, b.center.y, 6);
+  }
+
+  private handleP1BoardCollision(): void {
+    const b = this.player.body as Phaser.Physics.Arcade.Body;
+    const cap = PLAYER_BOARD_COLLISION_SPEED_CAP;
+    const sp = Math.hypot(b.velocity.x, b.velocity.y);
+    if (sp > cap) {
+      const s = cap / sp;
+      b.setVelocity(b.velocity.x * s, b.velocity.y * s);
+    }
+  }
+
+  private handleP1GoalFrameCollision(pieceGo: Phaser.GameObjects.GameObject): void {
+    if (!(pieceGo instanceof Phaser.GameObjects.Sprite)) return;
+    const d = goalPieceFromCollider(pieceGo);
+    if (!d || d.kind === 'back_net') return;
+    this.nudgeP1OffGoalPiece(pieceGo);
+    const until = this.player.getData(DATA_P1_STUN_UNTIL) as number | undefined;
+    if (typeof until === 'number' && until > this.time.now) return;
+    if (!this.p1GoalStunArmed) return;
+    this.p1GoalStunArmed = false;
+    this.player.setData(DATA_P1_STUN_UNTIL, this.time.now + CHECK_STUN_DURATION);
+    this.juiceManager.playP1GoalFrameClank(this);
+  }
+
+  private p1OverlapsGoalPostOrCrossbar(): boolean {
+    const pr = this.player.getBounds();
+    const tmp = this.p1GoalOverlapScratch;
+    for (const c of this.rinkHandles.goalStatics.getChildren()) {
+      const spr = c as Phaser.GameObjects.Sprite;
+      const d = goalPieceFromCollider(spr);
+      if (!d || d.kind === 'back_net') continue;
+      const b = spr.body as Phaser.Physics.Arcade.StaticBody | undefined;
+      if (!b?.enable) continue;
+      b.getBounds(tmp);
+      if (Phaser.Geom.Intersects.RectangleToRectangle(pr, tmp)) return true;
+    }
+    return false;
+  }
+
+  private nudgeP1OffGoalPiece(piece: Phaser.GameObjects.Sprite): void {
+    const pb = this.player.body as Phaser.Physics.Arcade.Body;
+    const sb = piece.body as Phaser.Physics.Arcade.StaticBody;
+    let dx = pb.center.x - sb.center.x;
+    let dy = pb.center.y - sb.center.y;
+    let len = Math.hypot(dx, dy);
+    if (len < 1e-3) {
+      dx = 1;
+      dy = 0;
+      len = 1;
+    }
+    dx /= len;
+    dy /= len;
+    const eps = P1_GOAL_FRAME_CONTACT_SEPARATION_PX;
+    this.player.setPosition(this.player.x + dx * eps, this.player.y + dy * eps);
+    pb.updateFromGameObject();
+  }
+
+  private handlePuckGoalCollision(pieceGo: Phaser.GameObjects.GameObject): void {
+    if (this.puckCarried) return;
+    if (!(pieceGo instanceof Phaser.GameObjects.Sprite)) return;
+    const d = goalPieceFromCollider(pieceGo);
+    if (!d) return;
+    const last = this.puckGoalScoreLastMs.get(pieceGo) ?? 0;
+    if (this.time.now - last < PUCK_GOAL_SCORE_DEBOUNCE_MS) return;
+    this.puckGoalScoreLastMs.set(pieceGo, this.time.now);
+
+    if (d.kind === 'back_net') {
+      applyPhase1ScoreEvent(this.phase1Score, SCORE_PUCK_HITS_BACK_NET, 'none');
+      this.juiceManager.playPuckBackNet(this, pieceGo);
+    } else {
+      applyPhase1ScoreEvent(this.phase1Score, SCORE_PUCK_HITS_POST, 'none');
+      this.juiceManager.playPuckPostClang(this, pieceGo, d);
+    }
   }
 
   private handleSpinningGoalHit(opp: Phaser.Physics.Arcade.Sprite, piece: Phaser.GameObjects.GameObject): void {
@@ -864,12 +1038,18 @@ export class GameScene extends Phaser.Scene {
     const idx = children.indexOf(opp);
     if (idx < 0) return;
 
+    const chainElimination = opp.getData(DATA_OPP_CHAIN_ELIM) === true;
+
     if (isOppSpinning(opp)) {
       this.endSpinningOpponent(opp, false);
     }
 
     if (applyEliminationScore) {
-      applyPhase1ScoreEvent(this.phase1Score, SCORE_OPP_ELIMINATION, 'none');
+      if (chainElimination) {
+        applyPhase1ScoreEvent(this.phase1Score, SCORE_OPP_ELIMINATION_CHAIN, 'plus2');
+      } else {
+        applyPhase1ScoreEvent(this.phase1Score, SCORE_OPP_ELIMINATION, 'none');
+      }
     }
 
     const cx = (opp.body as Phaser.Physics.Arcade.Body).center.x;
@@ -906,5 +1086,20 @@ export class GameScene extends Phaser.Scene {
         this.eliminateSpinningOpponent(spr, true);
       }
     }
+  }
+
+  /**
+   * Wave clear bonus: first frame where all outfielders are eliminated without a concession this wave
+   * (`phase1LifeLostThisWave` — wire when `LIFE_LOST` / opposition goal exists).
+   */
+  private updatePhase1WaveClearBonus(): void {
+    const ch = this.oppChildren();
+    if (ch.length === 0) return;
+    const allElim = ch.every(isOppEliminated);
+    const risingEdge = allElim && !this.phase1PrevAllOpponentsEliminated;
+    this.phase1PrevAllOpponentsEliminated = allElim;
+    if (!risingEdge) return;
+    if (this.phase1LifeLostThisWave) return;
+    applyPhase1ScoreEvent(this.phase1Score, SCORE_WAVE_CLEAR_BONUS_P1, 'none');
   }
 }

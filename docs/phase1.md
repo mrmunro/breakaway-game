@@ -154,7 +154,6 @@ See `CONSTANTS.md` — Scoring & Multiplier System for the full reference. Key v
 | Check | 250 | +1 |
 | Ricochet (each surface hit) | 150 | +1 |
 | Opponent hits boards (spin) | 100 | +1 |
-| Opponent hits goalpost (spin) | 200 | +1 |
 | Shoot spinning opponent | 400 | +1 |
 | Spinning opp hits goalpost | 300 | ×2 |
 | Spinning opp hits back of net | 350 | ×2 |
@@ -175,8 +174,7 @@ Every collision generates points — collisions are scoring opportunities, not j
 |---|---|---|
 | Puck hits goalpost (either goal) | 50 | Post flashes red/white (100 ms); "clang" SFX; micro screen-shake |
 | Puck hits back of net — rebounds out, no goal | 25 | Short SFX; puck stays in play |
-| Opposition hits goalpost after check | 200 | Spin continues after impact |
-| Spinning opposition hits goalpost | 300 | Chain bonus |
+| Spinning opposition hits goalpost | 300 | ×2 multiplier; spin continues after impact |
 | Spinning opposition hits back of net | 350 | Rare — maximum chain reward |
 | Opposition hits boards during spin | 100 | Spin continues |
 | Player 1 hits goalpost | 0 | 1 s stun + SFX; no self-score |

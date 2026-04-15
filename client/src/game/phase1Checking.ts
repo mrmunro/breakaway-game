@@ -21,6 +21,21 @@ export const DATA_OPP_STUN_FREEZE_UNTIL = 'oppStunFreezeUntil';
 export const DATA_OPP_NEXT_P1_CHECK_AT = 'oppNextP1CheckAt';
 export const DATA_OPP_LAST_RICOCHET_SCORE_MS = 'oppLastRicochetScoreMs';
 export const DATA_OPP_LAST_PUCK_KILL_MS = 'oppLastPuckKillMs';
+/** Victim put into spin by a chain check — elimination uses `SCORE_OPP_ELIMINATION_CHAIN`. */
+export const DATA_OPP_CHAIN_ELIM = 'oppChainEliminationBonus';
+/** P1 stunned until this scene time (ms) after colliding with post/crossbar. */
+export const DATA_P1_STUN_UNTIL = 'p1StunUntil';
+
+export const DATA_GOAL_PIECE_KIND = 'goalPieceKind';
+export const DATA_GOAL_END = 'goalEnd';
+
+export type GoalPieceKind = 'left_post' | 'right_post' | 'crossbar' | 'back_net';
+export type GoalEndId = 'opp' | 'player';
+
+export interface GoalPieceDetail {
+  kind: GoalPieceKind;
+  end: GoalEndId;
+}
 
 /** Impulse from checker opp body onto victim (chain check). Uses striker speed if `impulseSpeed` omitted. */
 export function applyChainImpulse(
@@ -115,6 +130,7 @@ export function eliminateOpponentSprite(
 ): void {
   sprite.setData(DATA_OPP_ELIMINATED, true);
   sprite.setData(DATA_OPP_SPINNING, false);
+  sprite.setData(DATA_OPP_CHAIN_ELIM, false);
   sprite.setData(DATA_OPP_STUN_FREEZE_UNTIL, 0);
   body.setEnable(false);
   sprite.setVisible(false);
@@ -129,6 +145,7 @@ export function respawnOpponentAtAnchor(
 ): void {
   sprite.setData(DATA_OPP_ELIMINATED, false);
   sprite.setData(DATA_OPP_SPINNING, false);
+  sprite.setData(DATA_OPP_CHAIN_ELIM, false);
   sprite.setVisible(true);
   sprite.setActive(true);
   body.setEnable(true);
@@ -140,14 +157,21 @@ export function respawnOpponentAtAnchor(
 
 export type GoalSurfaceKind = 'post' | 'back_net' | 'crossbar';
 
-export function goalSurfaceFromCollider(obj: Phaser.GameObjects.GameObject): GoalSurfaceKind | null {
-  if (obj instanceof Phaser.GameObjects.Sprite) {
-    const k = obj.texture.key;
-    if (k === 'goal_post') return 'post';
-    if (k === 'goal_back_net') return 'back_net';
-    if (k === 'goal_crossbar') return 'crossbar';
-  }
+export function goalPieceFromCollider(obj: Phaser.GameObjects.GameObject): GoalPieceDetail | null {
+  if (!(obj instanceof Phaser.GameObjects.Sprite)) return null;
+  const kind = obj.getData(DATA_GOAL_PIECE_KIND) as GoalPieceKind | undefined;
+  const end = obj.getData(DATA_GOAL_END) as GoalEndId | undefined;
+  if (kind && end) return { kind, end };
   return null;
+}
+
+/** Spinning-opp scoring: collapses posts + crossbar to “post” vs back_net. */
+export function goalSurfaceFromCollider(obj: Phaser.GameObjects.GameObject): GoalSurfaceKind | null {
+  const d = goalPieceFromCollider(obj);
+  if (!d) return null;
+  if (d.kind === 'back_net') return 'back_net';
+  if (d.kind === 'crossbar') return 'crossbar';
+  return 'post';
 }
 
 /** Loose puck kick when a carrier is checked. */

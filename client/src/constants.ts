@@ -451,7 +451,6 @@ export const MULTIPLIER_CAP = 99;
 export const SCORE_CHECK = 250;
 export const SCORE_RICOCHET = 150;
 export const SCORE_OPP_HITS_BOARDS = 100;
-export const SCORE_OPP_HITS_POST = 200;
 export const SCORE_SHOOT_SPINNING_OPP = 400;
 export const SCORE_SPINNING_OPP_HITS_POST = 300;
 export const SCORE_SPINNING_OPP_HITS_BACK_NET = 350;
@@ -463,6 +462,21 @@ export const SCORE_INTERCEPTION = 100;
 
 export const SCORE_PUCK_HITS_POST = 50;
 export const SCORE_PUCK_HITS_BACK_NET = 25;
+
+/** Goalpost “clang” visual flash (docs/phase1.md). */
+export const GOAL_POST_CLANG_FLASH_MS = 100;
+/** Min gap between puck goal-frame score events vs the same static piece (Arcade fires while overlapping). */
+export const PUCK_GOAL_SCORE_DEBOUNCE_MS = 260;
+/** After P1 hits boards, clamp skate speed to this (px/s); no stun (docs/phase1.md). */
+export const PLAYER_BOARD_COLLISION_SPEED_CAP = 220;
+/** Micro camera shake on puck post hit. */
+export const CAMERA_PUCK_POST_SHAKE_MS = 100;
+export const CAMERA_PUCK_POST_SHAKE_INTENSITY = 0.004;
+/**
+ * Per collider callback while P1 touches post/crossbar: nudge position along outward normal so
+ * circle-vs-thin-static does not wedge (Arcade +1s stun made escape impossible).
+ */
+export const P1_GOAL_FRAME_CONTACT_SEPARATION_PX = 1.25;
 
 export const SCORE_GOAL = 1000;
 export const SCORE_GOAL_OFFICE_ASSIST = 1500;
