@@ -1,6 +1,15 @@
 import * as Phaser from 'phaser';
 import type { Room } from 'colyseus.js';
-import { addFullRinkBackdrop, createRink, type RinkHandles } from '../game/createRink';
+import { addFullRinkBackdrop, createRink, repositionGoals, repositionStraightBoards, type RinkHandles } from '../game/createRink';
+import { getOppositionGoalGeometry, getPlayerGoalGeometry, type GoalGeometry } from '../game/rinkGeometry';
+import { reflectInCorners } from '../game/cornerReflectPure';
+import { getActiveCornerSpecs, getActiveRink, subscribeActiveRink } from '../game/activeRink';
+import { getActiveTracks, subscribeActiveTracks } from '../game/activeTracks';
+import { applyLevel, enableLevelAutoSave } from '../game/activeLevel';
+import { loadSavedLevel } from '../game/levelPersistence';
+import { initRinkEditorPanel, clearRinkEditorPanel } from '../utils/rinkEditorPanel';
+import { initTrackEditorOverlay } from '../utils/trackEditorOverlay';
+import { initLevelToolbar, clearLevelToolbar } from '../utils/levelToolbar';
 import { FULL_RINK_TEXTURE_KEY, fullRinkBgUrl } from '../game/rinkBackgroundAsset';
 import { computePuckShotVelocity, shotSpeedFromCharge01 } from '../game/shootPuck';
 import { JuiceManager } from '../game/JuiceManager';
@@ -56,6 +65,7 @@ import {
 import {
   createPhase1TrackPaths,
   createPhase1TrackTeammates,
+  applyTracksToTeammates,
   tryP1Flipper,
   updateTrackAi,
   type Phase1TracksHandles,
@@ -75,6 +85,7 @@ import {
   PLAYER_OFFSCREEN_POINTER_COLOR,
   PLAYER_OFFSCREEN_POINTER_MARGIN_PX,
   PLAYER_OFFSCREEN_POINTER_SIZE_PX,
+  OPP_BOUNCE,
   PLAYER_BOUNCE,
   PLAYER_DRAG,
   PLAYER_MAX_VELOCITY,
@@ -160,6 +171,11 @@ export class GameScene extends Phaser.Scene {
   private camSmoothY = (PHASE_1_P1_SPAWN_Y + (PHASE_1_P1_SPAWN_Y - 20)) / 2;
   /** World-space graphics: blue triangle at view edge when player is off-screen. */
   private playerOffscreenPointer!: Phaser.GameObjects.Graphics;
+  private rinkModelDebugGfx?: Phaser.GameObjects.Graphics;
+  private rinkDebugUnsub?: () => void;
+  private trackEditorDispose?: () => void;
+  private tracksUnsub?: () => void;
+  private levelAutoSaveDispose?: () => void;
   private p1StickRect!: Phaser.GameObjects.Rectangle;
   private p1StickDebugGfx!: Phaser.GameObjects.Graphics;
   private juiceManager!: JuiceManager;
@@ -201,6 +217,13 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     setNameInputVisible(false);
+
+    if (import.meta.env.DEV) {
+      // Restore an edited level before geometry/skaters are built from the active holders.
+      const saved = loadSavedLevel();
+      if (saved) applyLevel(saved);
+    }
+
     this.rinkHandles = createRink(this);
 
     this.player = this.physics.add.sprite(PHASE_1_P1_SPAWN_X, PHASE_1_P1_SPAWN_Y, 'player1');
@@ -262,7 +285,7 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.puck, () => this.tryPickupPuck(), undefined, this);
 
-    this.phase1Tracks = createPhase1TrackTeammates(this, createPhase1TrackPaths());
+    this.phase1Tracks = createPhase1TrackTeammates(this, createPhase1TrackPaths(getActiveTracks()));
     for (const tm of this.phase1Tracks.teammates) {
       this.physics.add.collider(this.player, tm.sprite);
       this.physics.add.collider(this.puck, tm.sprite, undefined, () => !this.puckCarried, this);
@@ -389,10 +412,61 @@ export class GameScene extends Phaser.Scene {
     attachScaleDebugOverlay(this);
 
     if (import.meta.env.DEV) {
-      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => clearDevGameStatusPanel());
+      this.rinkModelDebugGfx = this.add.graphics().setDepth(DEPTH_PLAYER_OFFSCREEN_POINTER + 1);
+      this.redrawRinkModelDebug();
+      this.rinkDebugUnsub = subscribeActiveRink((model) => {
+        this.redrawRinkModelDebug();
+        repositionStraightBoards(this.rinkHandles.straightBoards, model);
+        repositionGoals(this.rinkHandles, model);
+      });
+      initRinkEditorPanel();
+      initLevelToolbar();
+      this.trackEditorDispose = initTrackEditorOverlay(this);
+      this.levelAutoSaveDispose = enableLevelAutoSave();
+      this.tracksUnsub = subscribeActiveTracks((tracks) =>
+        applyTracksToTeammates(this.phase1Tracks, tracks),
+      );
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        clearDevGameStatusPanel();
+        clearRinkEditorPanel();
+        clearLevelToolbar();
+        this.rinkDebugUnsub?.();
+        this.rinkDebugUnsub = undefined;
+        this.trackEditorDispose?.();
+        this.trackEditorDispose = undefined;
+        this.levelAutoSaveDispose?.();
+        this.levelAutoSaveDispose = undefined;
+        this.tracksUnsub?.();
+        this.tracksUnsub = undefined;
+      });
     }
 
     addFullRinkBackdrop(this);
+  }
+
+  /** Strokes the active rink model (rounded-rect bounds + corner dots + goals) for the editor. */
+  private redrawRinkModelDebug(): void {
+    const g = this.rinkModelDebugGfx;
+    if (!g) return;
+    const m = getActiveRink();
+    const { left, top, right, bottom } = m.bounds;
+    g.clear();
+    g.lineStyle(2, 0x46e0ff, 0.9);
+    g.strokeRoundedRect(left, top, right - left, bottom - top, m.cornerRadius);
+    g.fillStyle(0xff5ca8, 0.9);
+    for (const c of getActiveCornerSpecs()) g.fillCircle(c.cx, c.cy, 3);
+
+    // Goals: yellow posts + mouth line, so the nets visibly track the end walls.
+    const drawGoal = (goal: GoalGeometry): void => {
+      g.lineStyle(2, 0xffd23f, 0.95);
+      for (const post of [goal.leftPost, goal.rightPost]) {
+        g.strokeRect(post.cx - post.w / 2, post.cy - post.h / 2, post.w, post.h);
+      }
+      const half = goal.mouthZone.w / 2;
+      g.lineBetween(goal.mouthZone.cx - half, goal.mouthZone.cy, goal.mouthZone.cx + half, goal.mouthZone.cy);
+    };
+    drawGoal(getOppositionGoalGeometry(m));
+    drawGoal(getPlayerGoalGeometry(m));
   }
 
   /**
@@ -509,6 +583,11 @@ export class GameScene extends Phaser.Scene {
     const shootHeld = inputState.p1.shootKeyHeld;
     const dt = delta / 1000;
 
+    // Analytic corner confinement (replaces the corner peg statics) — correct any overshoot
+    // from the previous physics step before AI/feel logic reads positions this frame.
+    this.confineToCorners(body, PLAYER_BOUNCE);
+    if (!this.puckCarried) this.confineToCorners(puckBody, PUCK_BOUNCE);
+
     if (this.puckCarried) {
       this.updateCarryFacing();
     }
@@ -586,6 +665,17 @@ export class GameScene extends Phaser.Scene {
       this.puckCarried,
       this.time.now,
     );
+
+    // Opposition skaters also confined to the corner arcs (pegs no longer exist). A spinning
+    // skater that hits the arc still triggers the existing board-hit/ricochet handler.
+    for (const opp of this.oppChildren()) {
+      const oppBody = opp.body as Phaser.Physics.Arcade.Body;
+      this.confineToCorners(
+        oppBody,
+        OPP_BOUNCE,
+        isOppSpinning(opp) ? () => this.handleSpinningBoardHit(opp) : undefined,
+      );
+    }
 
     this.updateSpinningEliminations();
     this.updatePhase1WaveClearBonus();
@@ -921,6 +1011,33 @@ export class GameScene extends Phaser.Scene {
     const b = opp.body as Phaser.Physics.Arcade.Body;
     applyPhase1ScoreEvent(this.phase1Score, SCORE_OPP_HITS_BOARDS, 'plus1');
     this.juiceManager.explodeRicochet(b.center.x, b.center.y, 6);
+  }
+
+  /**
+   * Analytic corner confinement for one Arcade body (replaces the peg ring in the curved
+   * regions). Reads the body's centre + velocity, reflects radially off the corner arc, and
+   * writes the corrected centre/velocity back. `onHit` fires when a reflection occurs (used to
+   * route spinning opponents into the existing board-hit/ricochet handler).
+   */
+  private confineToCorners(
+    body: Phaser.Physics.Arcade.Body,
+    restitution: number,
+    onHit?: () => void,
+  ): void {
+    const r = reflectInCorners(
+      body.center.x,
+      body.center.y,
+      body.velocity.x,
+      body.velocity.y,
+      body.halfWidth, // circle body: halfWidth === radius
+      restitution,
+      getActiveCornerSpecs(),
+    );
+    if (!r.hit) return;
+    body.position.set(r.x - body.halfWidth, r.y - body.halfHeight);
+    body.velocity.x = r.vx;
+    body.velocity.y = r.vy;
+    onHit?.();
   }
 
   private handleP1BoardCollision(): void {

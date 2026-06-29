@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { defaultRink } from './rinkModel';
 import {
   CORNER_ARC_CENTRES,
   CROSSBAR_SPAN,
@@ -202,6 +203,61 @@ describe('rinkGeometry', () => {
       expect(bottom.h).toBe(CANVAS_HEIGHT - bottomInnerY);
       expect(left.w).toBe(t);
       expect(right.w).toBe(t);
+    });
+
+    it('derives identical rects from defaultRink as from the no-arg default', () => {
+      expect(getStraightBoardRects(defaultRink)).toEqual(getStraightBoardRects());
+    });
+
+    it('reshaping the model bounds widens the top/bottom bands and moves the side walls', () => {
+      const wider = { ...defaultRink, bounds: { ...defaultRink.bounds, right: defaultRink.bounds.right + 100 } };
+      const [top0, , , right0] = getStraightBoardRects(defaultRink);
+      const [top1, , , right1] = getStraightBoardRects(wider);
+      // Top span grows by the same 100px the right edge moved.
+      expect(top1.w).toBeCloseTo(top0.w + 100, 5);
+      // Right wall inner face tracks the new bound.
+      expect(right1.cx - right1.w / 2).toBeCloseTo(wider.bounds.right, 5);
+      expect(right1.cx).toBeGreaterThan(right0.cx);
+    });
+
+    it('thicker boards push the side-wall centres outward and grow their width', () => {
+      const thick = { ...defaultRink, boardThickness: defaultRink.boardThickness + 10 };
+      const [, , left0] = getStraightBoardRects(defaultRink);
+      const [, , left1] = getStraightBoardRects(thick);
+      expect(left1.w).toBe(defaultRink.boardThickness + 10);
+      // Inner face stays on the bound; centre shifts further out by half the added thickness.
+      expect(left1.cx + left1.w / 2).toBeCloseTo(defaultRink.bounds.left, 5);
+      expect(left1.cx).toBeLessThan(left0.cx);
+    });
+  });
+
+  describe('model-driven goals', () => {
+    it('derives identical goals from defaultRink as from the no-arg default', () => {
+      expect(getOppositionGoalGeometry(defaultRink)).toEqual(getOppositionGoalGeometry());
+      expect(getPlayerGoalGeometry(defaultRink)).toEqual(getPlayerGoalGeometry());
+    });
+
+    it('opposition net tracks bounds.top; player net is unaffected', () => {
+      const moved = { ...defaultRink, bounds: { ...defaultRink.bounds, top: defaultRink.bounds.top + 20 } };
+      const o0 = getOppositionGoalGeometry(defaultRink);
+      const o1 = getOppositionGoalGeometry(moved);
+      expect(o1.mouthZone.cy - o0.mouthZone.cy).toBeCloseTo(20, 5);
+      expect(o1.backNet.cy - o0.backNet.cy).toBeCloseTo(20, 5);
+      expect(getPlayerGoalGeometry(moved)).toEqual(getPlayerGoalGeometry(defaultRink));
+    });
+
+    it('player net tracks bounds.bottom; opposition net is unaffected', () => {
+      const moved = { ...defaultRink, bounds: { ...defaultRink.bounds, bottom: defaultRink.bounds.bottom - 30 } };
+      const p0 = getPlayerGoalGeometry(defaultRink);
+      const p1 = getPlayerGoalGeometry(moved);
+      expect(p1.mouthZone.cy - p0.mouthZone.cy).toBeCloseTo(-30, 5);
+      expect(getOppositionGoalGeometry(moved)).toEqual(getOppositionGoalGeometry(defaultRink));
+    });
+
+    it('keeps the net centred on the rink midpoint when the side walls move', () => {
+      const moved = { ...defaultRink, bounds: { ...defaultRink.bounds, right: defaultRink.bounds.right + 80 } };
+      const expectedCx = (moved.bounds.left + moved.bounds.right) / 2;
+      expect(getOppositionGoalGeometry(moved).mouthZone.cx).toBeCloseTo(expectedCx, 5);
     });
   });
 });

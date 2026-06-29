@@ -3,9 +3,8 @@
  * Used by createRink and unit-tested without Phaser.
  */
 import {
-  BOARD_THICKNESS,
+  BEHIND_NET_DEPTH_PX,
   CANVAS_HEIGHT,
-  CENTRE_X,
   CORNER_BL_X,
   CORNER_BL_Y,
   CORNER_BR_X,
@@ -22,25 +21,11 @@ import {
   GOAL_MOUTH_WIDTH,
   GOAL_MOUTH_ZONE_HEIGHT,
   GOAL_POST_WIDTH,
-  OPP_GOAL_BACK_Y,
-  OPP_GOAL_MOUTH_Y,
-  PLAYER_GOAL_BACK_Y,
-  PLAYER_GOAL_MOUTH_Y,
-  POST_LEFT_CX,
-  POST_RIGHT_CX,
-  RINK_OFFSET_X,
   STRAIGHT_BOARD_COLLISION_INSET_PX,
-  WALL_BOTTOM_END_X,
-  WALL_BOTTOM_INNER_Y,
-  WALL_BOTTOM_START_X,
   WALL_LEFT_INNER_X,
   WALL_RIGHT_INNER_X,
-  WALL_SIDE_END_Y,
-  WALL_SIDE_START_Y,
-  WALL_TOP_END_X,
-  WALL_TOP_INNER_Y,
-  WALL_TOP_START_X,
 } from '../constants';
+import { defaultRink, type RinkModel } from './rinkModel';
 
 /** Centre-positioned rectangle in logical pixels. */
 export type AxisRect = { cx: number; cy: number; w: number; h: number };
@@ -90,39 +75,50 @@ export function getCornerObstaclePositions(): Vec2[] {
 
 /**
  * Four straight board bands (outer shell) between corner arcs — axis-aligned for Arcade Physics.
- * Order: top, bottom, left, right.
+ * Order: top, bottom, left, right. Derived from a rink model so the editor reshapes the walls by
+ * editing `bounds` / `boardThickness` / `cornerRadius`; defaults to the production rink.
  */
-export function getStraightBoardRects(): [AxisRect, AxisRect, AxisRect, AxisRect] {
-  const t = BOARD_THICKNESS;
-  const topW = WALL_TOP_END_X - WALL_TOP_START_X;
-  const bottomW = WALL_BOTTOM_END_X - WALL_BOTTOM_START_X;
-  const sideH = WALL_SIDE_END_Y - WALL_SIDE_START_Y;
-
+export function getStraightBoardRects(
+  model: RinkModel = defaultRink,
+): [AxisRect, AxisRect, AxisRect, AxisRect] {
+  const { left: innerLeft, right: innerRight, top: innerTop, bottom: innerBottom } = model.bounds;
+  const t = model.boardThickness;
+  const r = model.cornerRadius;
   const inset = STRAIGHT_BOARD_COLLISION_INSET_PX;
-  const topInnerY = WALL_TOP_INNER_Y - inset;
-  const bottomInnerY = WALL_BOTTOM_INNER_Y + inset;
+
+  // Straight spans begin where the corner arcs end.
+  const startX = innerLeft + r;
+  const endX = innerRight - r;
+  const sideStartY = innerTop + r;
+  const sideEndY = innerBottom - r;
+  const spanW = endX - startX;
+  const sideH = sideEndY - sideStartY;
+
+  // Collision faces sit `inset` px inside the visual inner wall.
+  const topInnerY = innerTop - inset;
+  const bottomInnerY = innerBottom + inset;
 
   const top: AxisRect = {
-    cx: (WALL_TOP_START_X + WALL_TOP_END_X) / 2,
+    cx: (startX + endX) / 2,
     cy: topInnerY / 2,
-    w: topW,
+    w: spanW,
     h: topInnerY,
   };
   const bottom: AxisRect = {
-    cx: (WALL_BOTTOM_START_X + WALL_BOTTOM_END_X) / 2,
+    cx: (startX + endX) / 2,
     cy: (bottomInnerY + CANVAS_HEIGHT) / 2,
-    w: bottomW,
+    w: spanW,
     h: CANVAS_HEIGHT - bottomInnerY,
   };
   const left: AxisRect = {
-    cx: RINK_OFFSET_X + t / 2,
-    cy: (WALL_SIDE_START_Y + WALL_SIDE_END_Y) / 2,
+    cx: innerLeft - t / 2,
+    cy: (sideStartY + sideEndY) / 2,
     w: t,
     h: sideH,
   };
   const right: AxisRect = {
-    cx: WALL_RIGHT_INNER_X + t / 2,
-    cy: (WALL_SIDE_START_Y + WALL_SIDE_END_Y) / 2,
+    cx: innerRight + t / 2,
+    cy: (sideStartY + sideEndY) / 2,
     w: t,
     h: sideH,
   };
@@ -140,52 +136,50 @@ export function getPlayingInnerEdges(): { left: number; right: number } {
   };
 }
 
+/** Top-down 2D goal pieces (all axis-aligned rects). */
+export interface GoalGeometry {
+  leftPost: AxisRect;
+  rightPost: AxisRect;
+  crossbar: AxisRect;
+  backNet: AxisRect;
+  mouthZone: AxisRect;
+}
+
+/**
+ * Build one goal's pieces from its mouth/back Y and the rink model. Posts/crossbar/net/mouth all
+ * centre on the rink's horizontal midpoint so the net stays centred if the side walls move.
+ */
+function buildGoalGeometry(model: RinkModel, mouthY: number, backY: number): GoalGeometry {
+  const goalCx = (model.bounds.left + model.bounds.right) / 2;
+  const leftPostCx = goalCx - GOAL_MOUTH_WIDTH / 2 - GOAL_POST_WIDTH;
+  const rightPostCx = goalCx + GOAL_MOUTH_WIDTH / 2 + GOAL_POST_WIDTH;
+  const postCy = (backY + mouthY) / 2;
+  return {
+    leftPost: { cx: leftPostCx, cy: postCy, w: GOAL_POST_WIDTH, h: GOAL_DEPTH },
+    rightPost: { cx: rightPostCx, cy: postCy, w: GOAL_POST_WIDTH, h: GOAL_DEPTH },
+    crossbar: { cx: goalCx, cy: backY, w: CROSSBAR_SPAN, h: GOAL_CROSSBAR_HEIGHT },
+    backNet: { cx: goalCx, cy: backY, w: GOAL_MOUTH_WIDTH, h: GOAL_BACK_NET_HEIGHT },
+    mouthZone: { cx: goalCx, cy: mouthY, w: GOAL_MOUTH_WIDTH, h: GOAL_MOUTH_ZONE_HEIGHT },
+  };
+}
+
 /**
  * Top-down 2D goal: no vertical “height” axis. The mouth is the open face toward the ice;
  * posts bound the opening laterally; the crossbar and back net sit at **back** Y only so they
  * never block entry through the mouth strip (see docs/rink.md — Top-down interpretation).
+ *
+ * Anchored to the model's top end wall — the net sits `BEHIND_NET_DEPTH_PX` into the ice and
+ * travels when `bounds.top` moves; defaults to the production rink.
  */
-export function getOppositionGoalGeometry(): {
-  leftPost: AxisRect;
-  rightPost: AxisRect;
-  crossbar: AxisRect;
-  backNet: AxisRect;
-  mouthZone: AxisRect;
-} {
-  const postCy = (OPP_GOAL_BACK_Y + OPP_GOAL_MOUTH_Y) / 2;
-  return {
-    leftPost: { cx: POST_LEFT_CX, cy: postCy, w: GOAL_POST_WIDTH, h: GOAL_DEPTH },
-    rightPost: { cx: POST_RIGHT_CX, cy: postCy, w: GOAL_POST_WIDTH, h: GOAL_DEPTH },
-    crossbar: { cx: CENTRE_X, cy: OPP_GOAL_BACK_Y, w: CROSSBAR_SPAN, h: GOAL_CROSSBAR_HEIGHT },
-    backNet: { cx: CENTRE_X, cy: OPP_GOAL_BACK_Y, w: GOAL_MOUTH_WIDTH, h: GOAL_BACK_NET_HEIGHT },
-    mouthZone: {
-      cx: CENTRE_X,
-      cy: OPP_GOAL_MOUTH_Y,
-      w: GOAL_MOUTH_WIDTH,
-      h: GOAL_MOUTH_ZONE_HEIGHT,
-    },
-  };
+export function getOppositionGoalGeometry(model: RinkModel = defaultRink): GoalGeometry {
+  const mouthY = model.bounds.top + BEHIND_NET_DEPTH_PX;
+  const backY = mouthY - GOAL_DEPTH;
+  return buildGoalGeometry(model, mouthY, backY);
 }
 
 /** Mirror of {@link getOppositionGoalGeometry} — mouth opens toward smaller Y (toward centre ice). */
-export function getPlayerGoalGeometry(): {
-  leftPost: AxisRect;
-  rightPost: AxisRect;
-  crossbar: AxisRect;
-  backNet: AxisRect;
-  mouthZone: AxisRect;
-} {
-  const postCy = (PLAYER_GOAL_BACK_Y + PLAYER_GOAL_MOUTH_Y) / 2;
-  return {
-    leftPost: { cx: POST_LEFT_CX, cy: postCy, w: GOAL_POST_WIDTH, h: GOAL_DEPTH },
-    rightPost: { cx: POST_RIGHT_CX, cy: postCy, w: GOAL_POST_WIDTH, h: GOAL_DEPTH },
-    crossbar: { cx: CENTRE_X, cy: PLAYER_GOAL_BACK_Y, w: CROSSBAR_SPAN, h: GOAL_CROSSBAR_HEIGHT },
-    backNet: { cx: CENTRE_X, cy: PLAYER_GOAL_BACK_Y, w: GOAL_MOUTH_WIDTH, h: GOAL_BACK_NET_HEIGHT },
-    mouthZone: {
-      cx: CENTRE_X,
-      cy: PLAYER_GOAL_MOUTH_Y,
-      w: GOAL_MOUTH_WIDTH,
-      h: GOAL_MOUTH_ZONE_HEIGHT,
-    },
-  };
+export function getPlayerGoalGeometry(model: RinkModel = defaultRink): GoalGeometry {
+  const mouthY = model.bounds.bottom - BEHIND_NET_DEPTH_PX;
+  const backY = mouthY + GOAL_DEPTH;
+  return buildGoalGeometry(model, mouthY, backY);
 }

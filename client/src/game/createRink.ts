@@ -3,6 +3,7 @@ import {
   BOARD_THICKNESS,
   DEPTH_RINK_ART,
   CORNER_OBSTACLE_RADIUS,
+  USE_ANALYTIC_CORNERS,
   CORNER_RADIUS,
   CENTRE_ICE_Y,
   CENTRE_X,
@@ -31,10 +32,16 @@ import {
   getPlayingInnerEdges,
   getStraightBoardRects,
 } from './rinkGeometry';
+import { getActiveRink } from './activeRink';
+import type { RinkModel } from './rinkModel';
 
 export type RinkHandles = {
   boardStatics: Phaser.Physics.Arcade.StaticGroup;
+  /** The four straight board collider rects (top, bottom, left, right) for live editing. */
+  straightBoards: Phaser.GameObjects.Rectangle[];
   goalStatics: Phaser.Physics.Arcade.StaticGroup;
+  /** Goal piece colliders (opp leftPost,rightPost,crossbar,backNet then player) for live editing. */
+  goalSprites: Phaser.GameObjects.Sprite[];
   oppositionMouthZone: Phaser.GameObjects.Zone;
   playerMouthZone: Phaser.GameObjects.Zone;
 };
@@ -48,7 +55,7 @@ function addStaticSprite(
   textureKey: string,
   r: AxisRect,
   goalTag?: { kind: GoalPieceKind; end: GoalEndId },
-): void {
+): Phaser.GameObjects.Sprite {
   const s = scene.add.sprite(r.cx, r.cy, textureKey);
   s.setOrigin(0.5);
   s.setDisplaySize(r.w, r.h);
@@ -59,6 +66,7 @@ function addStaticSprite(
     s.setData(DATA_GOAL_END, goalTag.end);
   }
   group.add(s);
+  return s;
 }
 
 function addMouthZone(scene: Phaser.Scene, r: AxisRect): Phaser.GameObjects.Zone {
@@ -68,6 +76,7 @@ function addMouthZone(scene: Phaser.Scene, r: AxisRect): Phaser.GameObjects.Zone
 }
 
 function createCornerObstacles(scene: Phaser.Scene, group: Phaser.Physics.Arcade.StaticGroup): void {
+  if (USE_ANALYTIC_CORNERS) return; // corners handled analytically in GameScene.update()
   for (const p of getCornerObstaclePositions()) {
     const peg = scene.physics.add.staticImage(p.x, p.y, 'corner_peg');
     peg.setOrigin(0.5);
@@ -79,16 +88,40 @@ function createCornerObstacles(scene: Phaser.Scene, group: Phaser.Physics.Arcade
   }
 }
 
-export function createBoardStatics(scene: Phaser.Scene): Phaser.Physics.Arcade.StaticGroup {
+export function createBoardStatics(scene: Phaser.Scene): {
+  group: Phaser.Physics.Arcade.StaticGroup;
+  rects: Phaser.GameObjects.Rectangle[];
+} {
   const g = scene.physics.add.staticGroup();
-  for (const r of getStraightBoardRects()) {
+  const rects: Phaser.GameObjects.Rectangle[] = [];
+  for (const r of getStraightBoardRects(getActiveRink())) {
     const rect = scene.add.rectangle(r.cx, r.cy, r.w, r.h, 0xffffff);
     rect.setAlpha(0);
     scene.physics.add.existing(rect, true);
     g.add(rect);
+    rects.push(rect);
   }
   createCornerObstacles(scene, g);
-  return g;
+  return { group: g, rects };
+}
+
+/**
+ * Reposition/resize the four straight board colliders to match a rink model (top, bottom, left,
+ * right — same order as {@link getStraightBoardRects}). Lets the editor move the walls live; the
+ * static bodies are re-synced from the game objects after the change.
+ */
+export function repositionStraightBoards(
+  rects: Phaser.GameObjects.Rectangle[],
+  model: RinkModel,
+): void {
+  const next = getStraightBoardRects(model);
+  for (let i = 0; i < rects.length && i < next.length; i++) {
+    const rect = rects[i]!;
+    const r = next[i]!;
+    rect.setPosition(r.cx, r.cy);
+    rect.setSize(Math.max(1, r.w), Math.max(1, r.h));
+    (rect.body as Phaser.Physics.Arcade.StaticBody).updateFromGameObject();
+  }
 }
 
 /**
@@ -211,24 +244,64 @@ export function addFullRinkBackdrop(scene: Phaser.Scene): void {
 export function createGoalAssembly(
   scene: Phaser.Scene,
   goalStatics: Phaser.Physics.Arcade.StaticGroup,
-): { oppositionMouthZone: Phaser.GameObjects.Zone; playerMouthZone: Phaser.GameObjects.Zone } {
+): {
+  oppositionMouthZone: Phaser.GameObjects.Zone;
+  playerMouthZone: Phaser.GameObjects.Zone;
+  goalSprites: Phaser.GameObjects.Sprite[];
+} {
   const opp = getOppositionGoalGeometry();
   const pl = getPlayerGoalGeometry();
 
-  addStaticSprite(scene, goalStatics, 'goal_post', opp.leftPost, { kind: 'left_post', end: 'opp' });
-  addStaticSprite(scene, goalStatics, 'goal_post', opp.rightPost, { kind: 'right_post', end: 'opp' });
-  addStaticSprite(scene, goalStatics, 'goal_crossbar', opp.crossbar, { kind: 'crossbar', end: 'opp' });
-  addStaticSprite(scene, goalStatics, 'goal_back_net', opp.backNet, { kind: 'back_net', end: 'opp' });
-
-  addStaticSprite(scene, goalStatics, 'goal_post', pl.leftPost, { kind: 'left_post', end: 'player' });
-  addStaticSprite(scene, goalStatics, 'goal_post', pl.rightPost, { kind: 'right_post', end: 'player' });
-  addStaticSprite(scene, goalStatics, 'goal_crossbar', pl.crossbar, { kind: 'crossbar', end: 'player' });
-  addStaticSprite(scene, goalStatics, 'goal_back_net', pl.backNet, { kind: 'back_net', end: 'player' });
+  // Order matches getO/getP goal geometry: leftPost, rightPost, crossbar, backNet (opp then player).
+  const goalSprites = [
+    addStaticSprite(scene, goalStatics, 'goal_post', opp.leftPost, { kind: 'left_post', end: 'opp' }),
+    addStaticSprite(scene, goalStatics, 'goal_post', opp.rightPost, { kind: 'right_post', end: 'opp' }),
+    addStaticSprite(scene, goalStatics, 'goal_crossbar', opp.crossbar, { kind: 'crossbar', end: 'opp' }),
+    addStaticSprite(scene, goalStatics, 'goal_back_net', opp.backNet, { kind: 'back_net', end: 'opp' }),
+    addStaticSprite(scene, goalStatics, 'goal_post', pl.leftPost, { kind: 'left_post', end: 'player' }),
+    addStaticSprite(scene, goalStatics, 'goal_post', pl.rightPost, { kind: 'right_post', end: 'player' }),
+    addStaticSprite(scene, goalStatics, 'goal_crossbar', pl.crossbar, { kind: 'crossbar', end: 'player' }),
+    addStaticSprite(scene, goalStatics, 'goal_back_net', pl.backNet, { kind: 'back_net', end: 'player' }),
+  ];
 
   return {
     oppositionMouthZone: addMouthZone(scene, opp.mouthZone),
     playerMouthZone: addMouthZone(scene, pl.mouthZone),
+    goalSprites,
   };
+}
+
+function syncStaticRect(
+  obj: Phaser.GameObjects.Sprite | Phaser.GameObjects.Zone,
+  r: AxisRect,
+): void {
+  obj.setPosition(r.cx, r.cy);
+  obj.setDisplaySize(Math.max(1, r.w), Math.max(1, r.h));
+  (obj.body as Phaser.Physics.Arcade.StaticBody).updateFromGameObject();
+}
+
+/**
+ * Reposition the goal colliders + mouth zones to match a rink model, so the nets travel with the
+ * end walls under live editing. Sprite order must match {@link createGoalAssembly}.
+ */
+export function repositionGoals(handles: RinkHandles, model: RinkModel): void {
+  const opp = getOppositionGoalGeometry(model);
+  const pl = getPlayerGoalGeometry(model);
+  const rects = [
+    opp.leftPost,
+    opp.rightPost,
+    opp.crossbar,
+    opp.backNet,
+    pl.leftPost,
+    pl.rightPost,
+    pl.crossbar,
+    pl.backNet,
+  ];
+  for (let i = 0; i < handles.goalSprites.length && i < rects.length; i++) {
+    syncStaticRect(handles.goalSprites[i]!, rects[i]!);
+  }
+  syncStaticRect(handles.oppositionMouthZone, opp.mouthZone);
+  syncStaticRect(handles.playerMouthZone, pl.mouthZone);
 }
 
 export function createRink(scene: Phaser.Scene): RinkHandles {
@@ -236,9 +309,9 @@ export function createRink(scene: Phaser.Scene): RinkHandles {
 
   const hasRinkBg = scene.textures.exists(FULL_RINK_TEXTURE_KEY);
 
-  const boardStatics = createBoardStatics(scene);
+  const { group: boardStatics, rects: straightBoards } = createBoardStatics(scene);
   const goalStatics = scene.physics.add.staticGroup();
-  const { oppositionMouthZone, playerMouthZone } = createGoalAssembly(scene, goalStatics);
+  const { oppositionMouthZone, playerMouthZone, goalSprites } = createGoalAssembly(scene, goalStatics);
 
   if (!hasRinkBg) {
     drawRinkMarkings(scene);
@@ -252,7 +325,9 @@ export function createRink(scene: Phaser.Scene): RinkHandles {
 
   return {
     boardStatics,
+    straightBoards,
     goalStatics,
+    goalSprites,
     oppositionMouthZone,
     playerMouthZone,
   };
