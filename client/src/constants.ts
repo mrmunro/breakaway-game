@@ -309,6 +309,12 @@ export const CREASE_RADIUS = 54;
 
 /** Rink corners — docs/rink.md, docs/CONSTANTS.md (Rink Corners). */
 export const CORNER_RADIUS = 100;
+/**
+ * When true, corners are handled by analytic radial reflection in GameScene.update()
+ * (see cornerReflectPure.ts) and the legacy circular "peg" statics are NOT created.
+ * Set false to fall back to the peg ring (CORNER_PEGS_PER_QUARTER) for A/B comparison.
+ */
+export const USE_ANALYTIC_CORNERS = true;
 export const CORNER_OBSTACLE_RADIUS = 8;
 /**
  * Peg centres sit on CORNER_RADIUS minus this value (negative = peg arc **outside** inner ice arc).

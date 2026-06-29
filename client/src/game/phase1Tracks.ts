@@ -14,18 +14,7 @@ import {
   STICK_WIDTH_PX,
   TRACK1_END_Y,
   TRACK1_START_Y,
-  TRACK1_X,
-  TRACK2_BASE_X,
-  TRACK2_CTRL_X,
-  TRACK2_CTRL_Y,
-  TRACK2_CURVE_START_Y,
-  TRACK2_END_X,
-  TRACK2_END_Y,
-  TRACK2_START_Y,
   TRACK_AI_LERP,
-  P1_NETMINDER_TRACK_X_MAX,
-  P1_NETMINDER_TRACK_X_MIN,
-  P1_NETMINDER_TRACK_Y,
 } from '../constants';
 import {
   computeStickAngleToward,
@@ -34,6 +23,7 @@ import {
   getStickSegment,
   pointSegmentDistanceSq,
 } from './stickGeometry';
+import { defaultTracks, type TrackDef } from './trackModel';
 
 /** Circle radius for track teammate physics (matches ~OPP_BODY_SIZE). */
 export const TRACK_TEAMMATE_BODY_RADIUS = OPP_BODY_SIZE / 2;
@@ -63,23 +53,51 @@ export interface Phase1TracksHandles {
   paths: readonly [Phaser.Curves.Path, Phaser.Curves.Path, Phaser.Curves.Path];
 }
 
-/** World-space Phase 1 paths (constants already include `RINK_OFFSET_X` on X). */
-export function createPhase1TrackPaths(): readonly [
-  Phaser.Curves.Path,
-  Phaser.Curves.Path,
-  Phaser.Curves.Path,
-] {
-  const track1 = new Phaser.Curves.Path(TRACK1_X, TRACK1_START_Y);
-  track1.lineTo(TRACK1_X, TRACK1_END_Y);
+/**
+ * Build a Phaser path from a serializable {@link TrackDef} — the runtime adapter for the track
+ * model. Segment kinds map 1:1 onto Phaser's path API, so a TrackDef produces the same curve the
+ * old hardcoded construction did.
+ */
+export function pathFromTrackDef(def: TrackDef): Phaser.Curves.Path {
+  const path = new Phaser.Curves.Path(def.start.x, def.start.y);
+  for (const seg of def.segments) {
+    if (seg.type === 'line') {
+      path.lineTo(seg.to.x, seg.to.y);
+    } else {
+      path.quadraticBezierTo(seg.to.x, seg.to.y, seg.control.x, seg.control.y);
+    }
+  }
+  return path;
+}
 
-  const track2 = new Phaser.Curves.Path(TRACK2_BASE_X, TRACK2_START_Y);
-  track2.lineTo(TRACK2_BASE_X, TRACK2_CURVE_START_Y);
-  track2.quadraticBezierTo(TRACK2_END_X, TRACK2_END_Y, TRACK2_CTRL_X, TRACK2_CTRL_Y);
+/** World-space Phase 1 paths, derived from the track model (defaults to {@link defaultTracks}). */
+export function createPhase1TrackPaths(
+  tracks: readonly TrackDef[] = defaultTracks,
+): readonly [Phaser.Curves.Path, Phaser.Curves.Path, Phaser.Curves.Path] {
+  return [
+    pathFromTrackDef(tracks[0]!),
+    pathFromTrackDef(tracks[1]!),
+    pathFromTrackDef(tracks[2]!),
+  ];
+}
 
-  const p1Netminder = new Phaser.Curves.Path(P1_NETMINDER_TRACK_X_MIN, P1_NETMINDER_TRACK_Y);
-  p1Netminder.lineTo(P1_NETMINDER_TRACK_X_MAX, P1_NETMINDER_TRACK_Y);
-
-  return [track1, track2, p1Netminder];
+/**
+ * Rebuild the live paths from an edited track model and re-seat each skater on its new rail (used
+ * by the track editor). The puck-follow `t` is kept and re-clamped; the next AI tick recomputes it.
+ */
+export function applyTracksToTeammates(
+  handles: Phase1TracksHandles,
+  tracks: readonly TrackDef[],
+): void {
+  const paths = createPhase1TrackPaths(tracks);
+  handles.teammates.forEach((tm, i) => {
+    const path = paths[i];
+    if (!path) return;
+    tm.track.path = path;
+    tm.track.t = Phaser.Math.Clamp(tm.track.t, tm.track.minT, tm.track.maxT);
+    syncSpriteToTrack(tm);
+  });
+  handles.paths = paths;
 }
 
 /** Track 1 is vertical: y decreases linearly with t. */
